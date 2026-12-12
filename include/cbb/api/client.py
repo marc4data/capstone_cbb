@@ -38,7 +38,7 @@ class CbbdClient:
         self._rng = rng
         self._clock = clock or (lambda: datetime.now(timezone.utc))
 
-    def get(self, endpoint: str, params: dict | None, caller: str, run_id: str):
+    def get(self, endpoint: str, params: dict | None, caller: str, run_id: str, tag: str = ""):
         """GET `endpoint`, return the decoded JSON. Raises BudgetExceeded or ApiError."""
         url = f"{self._base}/{endpoint.lstrip('/')}"
         headers = {"Authorization": f"Bearer {self._key}", "Accept": "application/json"}
@@ -56,7 +56,7 @@ class CbbdClient:
             self._log.record(CallRecord(
                 called_at_utc=self._clock(), endpoint=endpoint, params=scrub_params(params),
                 status=status, latency_ms=int((time.monotonic() - started) * 1000),
-                run_id=run_id, caller=caller,
+                run_id=run_id, caller=caller, tag=tag,
             ))
             if status is not None and 200 <= status < 300:
                 return response.json()

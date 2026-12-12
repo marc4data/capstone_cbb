@@ -18,6 +18,17 @@ budget:                                # CBBD Tier 3, shared with the football p
 
 daily:                                 # FR-05
   lookback_days: 3
+  # windowed endpoints: dataset, endpoint, row cap per call, natural key (OP-26: all calls carry the run tag)
+  windowed:
+    - {dataset: games,         endpoint: games,         cap: 3000, key: id}
+    - {dataset: games_media,   endpoint: games/media,   cap: 3000, key: gameId}
+    - {dataset: games_teams,   endpoint: games/teams,   cap: 3000, key: [gameId, teamId]}
+    - {dataset: games_players, endpoint: games/players, cap: 1000, key: [gameId, teamId]}
+    - {dataset: lines,         endpoint: lines,         cap: 3000, key: gameId}
+  per_date:                            # plays/date takes a UTC date
+    - {dataset: plays_date, endpoint: plays/date, key: id}
+  season_wide:                         # refreshed in full each day
+    - {dataset: rankings, endpoint: rankings, key: [season, week, pollType, teamId]}
 
 live:                                  # FR-10, FR-11 (decision D4: confirm at phase 4)
   high_threshold: 10

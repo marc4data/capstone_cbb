@@ -31,6 +31,7 @@ class CallRecord:
     latency_ms: int
     run_id: str
     caller: str
+    tag: str = ""     # compact JSON {dag, task, ds, run}: joins this row to QUERY_HISTORY and ops.pipeline_run_log (OP-26)
 
     def __post_init__(self):
         if self.caller not in CALLERS:
@@ -59,8 +60,8 @@ class SnowflakeCallLog:
 
     INSERT = (
         "insert into ops.api_call_log "
-        "(called_at_utc, endpoint, params, status, latency_ms, run_id, caller) "
-        "values (%s, %s, %s, %s, %s, %s, %s)"
+        "(called_at_utc, endpoint, params, status, latency_ms, run_id, caller, tag) "
+        "values (%s, %s, %s, %s, %s, %s, %s, %s)"
     )
     COUNT = "select count(*) from ops.api_call_log where called_at_utc >= %s"
     COUNT_CALLERS = COUNT + " and caller in ({marks})"
@@ -72,7 +73,7 @@ class SnowflakeCallLog:
         with self._connect() as conn:
             conn.cursor().execute(self.INSERT, (
                 rec.called_at_utc.replace(tzinfo=None), rec.endpoint, rec.params, rec.status,
-                rec.latency_ms, rec.run_id, rec.caller,
+                rec.latency_ms, rec.run_id, rec.caller, rec.tag,
             ))
 
     def month_to_date(self, callers=None, now: datetime | None = None) -> int:
