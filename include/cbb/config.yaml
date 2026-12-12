@@ -1,0 +1,31 @@
+# All thresholds, intervals, rules and budgets live here, not in code (CLAUDE.md conventions).
+# No secrets in this file: those come from the environment (.env).
+
+api:
+  base_url_env: CBBD_BASE_URL          # default https://api.collegebasketballdata.com, set in .env
+  timeout_s: 30
+  retries:                             # OP-04
+    max_attempts: 5
+    base_delay_s: 1.0
+    max_delay_s: 30.0
+    max_retry_after_s: 300             # a longer Retry-After than this raises instead of waiting
+
+budget:                                # CBBD Tier 3, shared with the football project (OP-01 to OP-03)
+  monthly_limit: 70000                 # hard stop for every caller
+  backfill_ceiling: 55000              # OP-03: backfill stops when month-to-date calls would pass this
+  live_monthly_cap: 15000              # OP-02
+  live_step_down_at: 0.80              # OP-02: at 80% of the live cap the high tier steps down to low
+
+daily:                                 # FR-05
+  lookback_days: 3
+
+live:                                  # FR-10, FR-11 (decision D4: confirm at phase 4)
+  high_threshold: 10
+  window_before_tipoff_min: 30
+  window_after_tipoff_h: 3
+  interval_min:
+    low: 10
+    high: 2
+
+time:
+  game_tz: US/Eastern                  # FR-32: "weekend" and "Monday" use this, in one dbt macro

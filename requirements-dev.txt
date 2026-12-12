@@ -1,0 +1,9 @@
+# Local tools: tests, dbt, the app and the secret scan. Not installed in the Astro image.
+# Install: python3.12 -m venv .venv && . .venv/bin/activate && pip install -r requirements-dev.txt
+# (the Astro image uses requirements.txt only). Exact pins (NFR-02).
+-r requirements.txt
+pytest==9.2.0
+dbt-core==1.12.8
+dbt-snowflake==1.12.6
+streamlit==1.68.0
+pre-commit==4.7.0

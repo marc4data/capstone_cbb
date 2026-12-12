@@ -1,0 +1,20 @@
+name: cbb
+version: "0.1.0"
+profile: cbb
+
+model-paths: ["models"]
+macro-paths: ["macros"]
+snapshot-paths: ["snapshots"]
+test-paths: ["tests"]
+
+models:
+  cbb:
+    staging:
+      +materialized: view
+    marts:
+      +materialized: table
+    content:
+      +materialized: table
+    +persist_docs:
+      relation: true
+      columns: true

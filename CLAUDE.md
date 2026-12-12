@@ -1,0 +1,160 @@
+# CLAUDE.md — NCAA Men's Basketball Content Pipeline (capstone)
+
+Rules for AI assistants working in this repository. Read this file and `REQUIREMENTS.md` before any
+change. `REQUIREMENTS.md` is the spec; requirement ids (`FR-`, `DQ-`, `AG-`, `OP-`, `NFR-`) are how work
+is referenced in commits, prompts and reports.
+
+## What this project is
+
+Real NCAA men's basketball data (CollegeBasketballData.com API + NCAA.com news) lands in Iceberg on AWS
+Glue, flows through Snowflake and dbt, passes a quality gate, and feeds an agent that queues a weekly
+series of social posts. A Streamlit app shows pipeline status, live scores, data quality and the
+agent's history. DataExpert.io boot camp capstone; deadline 2027-01-04 11:59 PM PT.
+
+## Stack
+
+- Python 3.12 (pinned), PyIceberg with the Glue catalog (pinned to the class repo's commit), `requests`
+- AWS Glue + S3 for Iceberg; Snowflake reads it through the database linked to `GLUE_ICEBERG_INT`
+- Snowflake + dbt Core (dbt-snowflake), key-pair auth, profile in git-ignored `profiles.yml`
+- Airflow on Astro (Docker) for every schedule
+- Claude API (class credential) for news extraction and the agent
+- Streamlit for the app
+
+## Repository layout
+
+```
+dags/                 Airflow DAGs (cbb_backfill, cbb_daily, cbb_live_scores, cbb_news_daily,
+                      cbb_weekly_agent, cbb_iceberg_maintenance)
+include/cbb/          Python package imported by DAGs and scripts
+  api/                CBBD client: retries, call logging, budget guard
+  iceberg/            PyIceberg writers, WAP (branch, audit, publish), maintenance
+  live/               live-game count, polling tiers, snapshot append + MERGE
+  news/               NCAA.com landing, checksum, extraction
+  agent/              series rules, LLM calls, footnote validator, queue + log writers
+dbt/                  dbt project: models/staging, models/marts, models/content, snapshots, tests
+app/                  Streamlit app (streamlit_app.py + pages/)
+sql/                  one-time Snowflake setup (warehouses, ops schema, grants)
+tests/                pytest; tests/fixtures/ holds frozen REAL samples
+claude_work/          register, prompts and reports for rounds (see Round contract)
+```
+
+## Commands
+
+Run from the repo root.
+
+Start Airflow locally:
+
+```
+astro dev start --docker
+```
+
+Python tests:
+
+```
+pytest -q
+```
+
+dbt build (from the dbt folder):
+
+```
+cd dbt && dbt build
+```
+
+Streamlit app:
+
+```
+streamlit run app/streamlit_app.py
+```
+
+## Rules that are not negotiable
+
+1. **Real data only.** Never generate synthetic rows for RAW or marts. Test fixtures are frozen real
+   API responses in `tests/fixtures/`, named as fixtures.
+2. **Secrets never leave `.env`.** No keys, PATs or tokens in code, DAG run config, Snowflake tables,
+   logs or reports. Read them from the environment. If a secret appears in a diff, stop and say so.
+3. **Respect the API budget.** Every CBBD call goes through `include/cbb/api` so it is logged
+   (`ops.api_call_log`) and checked against the budget guard (OP-01 to OP-03). No direct `requests`
+   calls to CBBD anywhere else. Never run the full backfill without first measuring the call cost
+   (FR-07) and stating the projected total. The 70,000 monthly calls are shared with the football
+   project.
+4. **No full refresh by accident.** Incremental facts refuse `--full-refresh` unless
+   `--vars '{allow_full_refresh: true}'` is passed (FR-38). Never pass it without being asked.
+5. **The agent reads validated marts only.** Nothing in `include/cbb/agent` may query RAW, staging or an
+   unvalidated fact. Every number in post copy must have a footnote row (AG-04).
+6. **UTC everywhere.** Stored timestamps are UTC and end in `_utc`. Local-time logic ("weekend",
+   "Monday") lives in one dbt macro.
+7. **Stable ids, never names,** as keys across seasons (FR-31).
+8. **Live data never overwrites official results** (FR-13).
+9. **Do not change `REQUIREMENTS.md` to fit the code.** A requirement that cannot be built as written is
+   a finding to report, with the reason, not something to route around.
+
+## Conventions
+
+- dbt: `stg_` → `fct_` / `dim_` → content marts `mart_`. Incremental facts declare `unique_key`,
+  `incremental_strategy='merge'` and an `is_incremental()` window on `game_date`.
+- Iceberg tables: lower-case names, one per CBBD endpoint, partitioned per FR-03; daily writes go
+  through WAP (FR-06).
+- Every raw row carries `_loaded_at_utc`, `_run_id`, `_source_endpoint`, `_request_params`.
+- Ops tables live in the `ops` schema: `api_call_log`, `pipeline_run_log`, `post_queue`,
+  `agent_action_log`.
+- Config (thresholds, intervals, rules, budgets) lives in `include/cbb/config.yaml`, not in code.
+- Commit messages start with the requirement id(s): `FR-06: WAP audit on daily load`.
+
+## Definition of done (every round)
+
+1. The requirement's acceptance criterion in `REQUIREMENTS.md` is met and shown with evidence: a
+   command and its actual output, a row count or a run id. Not "should work".
+2. `pytest -q` and `dbt build` are green.
+3. **Every new guard is watched failing.** Stage a break, name the test or audit that went red, then
+   restore. A guard nobody has seen fail is not evidence. If the staged break comes back green, that
+   is the finding: report it.
+4. Measurements say what was actually measured (which table or view, which command). Never carry a
+   number forward from an earlier round without re-measuring it.
+5. The report is written to `claude_work/reports/<id>-report.md`.
+
+## Output formatting for Marc
+
+- Code blocks contain only runnable lines. Context, labels and explanations go above the block, never
+  inside the fence: he copies what is in the fence.
+- No blank lines inside a block meant for a terminal.
+- Every command names the window or session it runs in.
+
+## Round contract
+
+> **Status: abbreviation and repo root confirmed by Marc, 2026-12-11.**
+
+| | |
+|---|---|
+| **Abbreviation** | `cbb` (College BasketBall). It appears in round ids (`cbb-main-R-001`), the register filename and the closing table headers. |
+| **Sessions** | `main` for the primary checkout; `wta`, `wtb`, … for worktrees as they are opened. Each checkout holds an untracked `.session` file naming itself. |
+| **Register** | `claude_work/cbb_request_register.md` (Cowork owns it) |
+| **Prompts / reports** | `claude_work/prompts/<id>.md` · `claude_work/reports/<id>-report.md` |
+| **Id shape** | `cbb-<session>-R-###`; short form `R-###`. Cowork assigns numbers; sessions never mint their own. |
+| **Repo root** | `/Users/marcalexander/automagical/bootcamp_ai_engr/capstone_cbb` (Cowork reaches it through the device bridge) |
+| **Prompt availability** | A prompt is available only once committed (`git ls-files`), unless this contract later says otherwise. |
+| **Cowork → Code spelling** | Not yet observed working. Record it here once it has been. |
+
+**Every round reply in Claude Code ends, every time (including a round that stops or is blocked),
+with these three things in this order:**
+
+1. A hyperlink confirming the report file was written.
+2. The fenced handoff cell to paste into Cowork, with the full id, no slash and no prefix:
+
+```
+project-round-close cbb-<session>-R-###
+```
+
+3. The clock line, measured rather than estimated, local time, as the last line:
+   `**Start YYYY-MM-DD H:MM AM / End H:MM PM : MM:SS**`
+
+A round whose body is a long live job (for example the backfill) says so when it cannot close: one
+progress line, what it is blocked on, what is already proven, and no handoff cell yet.
+
+## Known traps
+
+- The PyIceberg pin comes from a GitHub commit, not PyPI (needed for `fast_forward_branch` in WAP);
+  `pyarrow<26` because Astro Runtime pins NumPy 1.x. Do not "upgrade" either without being asked.
+- Glue schema and table names are lower case; the linked Snowflake database name is upper case unless
+  quoted.
+- Use one writer per Iceberg table.
+- CBBD offers no live play-by-play at useful cadence: live work is scoreboard only.

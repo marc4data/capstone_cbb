@@ -1,0 +1,10 @@
+# Runtime packages installed into the Astro image (Dockerfile). Exact pins (NFR-02).
+# SQLAlchemy and Airflow itself come from Astro Runtime's constraints: do not pin them here.
+snowflake-connector-python==4.8.1
+requests==2.32.5
+PyYAML==6.0.3
+# GitHub build includes ManageSnapshots.fast_forward_branch, absent from the PyPI 0.12.0 release (FR-06).
+# Same commit as the class repo. Do not "upgrade" without being asked.
+# pyarrow 26+ requires NumPy 2, but Astro Runtime pins numpy 1.26.4.
+pyarrow<26
+pyiceberg[glue,pyarrow] @ https://github.com/apache/iceberg-python/archive/251bfa9ed5205024d10537ba91f1358759af5792.tar.gz

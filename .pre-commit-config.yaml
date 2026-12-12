@@ -1,0 +1,9 @@
+# NFR-01: a secret scan runs on every commit. Install once: pre-commit install
+repos:
+  - repo: local
+    hooks:
+      - id: gitleaks
+        name: gitleaks (secret scan)
+        entry: gitleaks protect --staged --redact --verbose
+        language: system
+        pass_filenames: false
