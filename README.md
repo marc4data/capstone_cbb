@@ -9,7 +9,7 @@ The spec is [REQUIREMENTS.md](REQUIREMENTS.md); the rules for AI assistants are 
 ## Setup
 
 ```
-python3.12 -m venv .venv && . .venv/bin/activate && pip install -r requirements-dev.txt
+python3.12 -m venv .venv-dev && . .venv-dev/bin/activate && pip install -r requirements-dev.txt
 cp .env.example .env
 pre-commit install
 pytest -q
@@ -28,7 +28,8 @@ Thresholds, intervals and budgets are in [include/cbb/config.yaml](include/cbb/c
 
 ## Layout
 
-See the tree in [CLAUDE.md](CLAUDE.md). Airflow runs under the Astro CLI in standalone mode, not Docker (see [CLAUDE.md](CLAUDE.md)).
+See the tree in [CLAUDE.md](CLAUDE.md). Airflow runs under the Astro CLI in standalone mode, not Docker, on its own port beside other projects:
+`astro dev start --standalone --port 8081 --no-proxy --no-browser` (needs `uv` on PATH). UI: http://localhost:8081.
 
 ## API budget
 

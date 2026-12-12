@@ -43,8 +43,17 @@ claude_work/          register, prompts and reports for rounds (see Round contra
 
 Run from the repo root.
 
-Airflow runs in Astro standalone mode, not Docker. The exact start command is recorded here only after
-it has been run successfully in this project; until then, do not invent one, and never use `--docker`.
+Airflow runs in Astro standalone mode, not Docker. It runs beside the `w3d1_airflow` instance, so it uses its own
+ports and its own metadata DB (`.astro/standalone/airflow.db`). Start it, verified 2026-12-11 (needs `uv` on PATH,
+i.e. `~/.local/bin`; the UI is http://localhost:8081):
+
+```
+astro dev start --standalone --port 8081 --no-proxy --no-browser
+```
+
+Stop it with `astro dev stop`. Never use `--docker`. The project keeps a one-line `Dockerfile` only because Astro
+reads the Airflow version from it, even in standalone mode. Dev tools (pytest, dbt, Streamlit) live in `.venv-dev`;
+`.venv` belongs to Astro and holds Airflow.
 
 Python tests:
 

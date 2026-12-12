@@ -10,6 +10,7 @@ profiles.yml
 
 # python
 .venv/
+.venv-dev/
 __pycache__/
 *.pyc
 .pytest_cache/
@@ -20,7 +21,8 @@ dbt/dbt_packages/
 dbt/logs/
 
 # astro / airflow
-.astro/
+.astro/*
+!.astro/config.yaml
 airflow.db
 logs/
 
