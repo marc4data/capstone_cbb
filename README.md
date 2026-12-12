@@ -28,7 +28,7 @@ Thresholds, intervals and budgets are in [include/cbb/config.yaml](include/cbb/c
 
 ## Layout
 
-See the tree in [CLAUDE.md](CLAUDE.md). Airflow runs on Astro: `astro dev start --docker`.
+See the tree in [CLAUDE.md](CLAUDE.md). Airflow runs under the Astro CLI in standalone mode, not Docker (see [CLAUDE.md](CLAUDE.md)).
 
 ## API budget
 
