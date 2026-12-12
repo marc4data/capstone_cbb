@@ -49,10 +49,11 @@ def test_429_waits_retry_after_then_succeeds(cfg):
 
 
 def test_gives_up_after_five_attempts(cfg):
-    client, log, session, _ = make(cfg, *[Resp(503)] * 7)
+    client, log, session, sleeps = make(cfg, *[Resp(503)] * 7)
     with pytest.raises(ApiError) as err:
         client.get("games", None, "daily", "run-1")
     assert err.value.attempts == 5 and len(session.calls) == 5 and len(log.records) == 5
+    assert len(sleeps) == 4          # waits between attempts only, never after the last one
 
 
 def test_client_errors_are_not_retried(cfg):
