@@ -39,9 +39,9 @@ def load(files, limit):
 
 cat = catalog()
 st.sidebar.header("Dataset")
-st.sidebar.dataframe(cat, hide_index=True, use_container_width=True, height=420)
+st.sidebar.dataframe(cat, hide_index=True, width="stretch", height=420)
 name = st.sidebar.selectbox("Open", cat["dataset"])
-files = sorted((RAW / name).glob("*.jsonl.gz"))
+files = sorted((RAW / name).glob("*.jsonl.gz"), key=lambda f: -f.stat().st_size)   # biggest first: empty windows sink
 mode = st.sidebar.radio("Files", ["one file", f"all files (first {MAX_ROWS:,} rows)"])
 chosen = st.sidebar.selectbox("File", [f.name.replace(".jsonl.gz", "") for f in files]) if mode == "one file" else None
 paths = [str(f) for f in files] if chosen is None else [str(RAW / name / f"{chosen}.jsonl.gz")]
@@ -61,7 +61,7 @@ t1, t2, t3 = st.tabs(["Table", "Fields", "One record"])
 with t1:
     q = st.text_input("Filter rows containing text")
     shown = flat[flat.astype(str).apply(lambda c: c.str.contains(q, case=False, na=False)).any(axis=1)] if q else flat
-    st.dataframe(shown, use_container_width=True, height=560)
+    st.dataframe(shown, width="stretch", height=560)
 with t2:
     info = pd.DataFrame({
         "type": [", ".join(sorted({type(v).__name__ for v in df[c]})) for c in df.columns],
@@ -69,7 +69,7 @@ with t2:
         "distinct": [int(flat[c].astype(str).nunique()) for c in df.columns],
         "example": [str(flat[c].dropna().iloc[0])[:80] if flat[c].notna().any() else "" for c in df.columns],
     }, index=df.columns)
-    st.dataframe(info, use_container_width=True, height=560)
+    st.dataframe(info, width="stretch", height=560)
 with t3:
     i = st.number_input("Row", 0, max(len(df) - 1, 0), 0)
     st.json(json.loads(df.iloc[int(i)].to_json()) if len(df) else {})
