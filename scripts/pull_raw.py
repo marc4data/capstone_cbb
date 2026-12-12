@@ -28,7 +28,10 @@ ET = ZoneInfo("US/Eastern")
 RESERVE = 20000     # calls to leave in the shared pool for football and live polling
 
 
-CAPPED = [  # (name, endpoint, max games per call, per-call game id field)
+# (name, endpoint, row cap per call). The API docs say "up to N games", but games/teams and games/players
+# return two rows per game (one per team) and were seen stopping at exactly 3,000 and 1,000 ROWS, so the cap is
+# compared with the number of rows returned.
+CAPPED = [
     ("games", "games", 3000, "id"),
     ("games_media", "games/media", 3000, "gameId"),
     ("games_teams", "games/teams", 3000, "gameId"),
@@ -96,12 +99,12 @@ class Puller:
         data = self.unit(name, key, endpoint, params, keep=True)
         if data is None:
             return []
-        games = len({r.get(idfield) for r in data if isinstance(r, dict)})
+        games = len(data)                      # rows returned, compared with the cap (see CAPPED)
         if games < cap or depth >= 6:
             if games >= cap:
                 log.error("%s still at the cap %d after splitting to %s..%s", name, cap, start, end)
             return data
-        log.warning("%s %s..%s returned %d games (cap %d): splitting", name, start, end, games, cap)
+        log.warning("%s %s..%s returned %d rows (cap %d): splitting", name, start, end, games, cap)
         mid = parse_iso(start) + (parse_iso(end) - parse_iso(start)) / 2
         mid = iso(mid.replace(minute=0, second=0, microsecond=0))
         self.split_units.add(f"{name}/{key}")
@@ -140,8 +143,9 @@ class Puller:
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--seasons", nargs="+", type=int, default=[2025, 2026])
-    ap.add_argument("--run-id", default="pull-2025-2026-001")
+    ap.add_argument("--seasons", nargs="+", type=int, default=[2026, 2027])   # season = the year it ends
+    ap.add_argument("--sample", type=int, default=40, help="games and players sampled per season for the per-game and per-player endpoints")
+    ap.add_argument("--run-id", default="pull-2026-2027-001")
     ap.add_argument("--plan", action="store_true")
     args = ap.parse_args()
     RAW.mkdir(parents=True, exist_ok=True)
@@ -201,6 +205,24 @@ def main():
                 dates.add(when.date() + timedelta(days=1))
         for d in sorted(dates):
             p.unit("plays_date", d.isoformat(), "plays/date", {"date": d.isoformat()})
+
+        # plays per team and per tournament (complete; both repeat plays/date but are filtered differently)
+        for tname in team_names:
+            p.unit("plays_team", f"{tag}_{tname.replace(' ', '_').replace('/', '-')}", "plays/team", {**s, "team": tname})
+        for tour in sorted({g["tournament"] for g in games if g.get("tournament")}):
+            p.unit("plays_tournament", f"{tag}_{tour.replace(' ', '_').replace('/', '-')}", "plays/tournament", {**s, "tournament": tour})
+
+        # per-game and per-player endpoints cost one call each (about 5,700 games and 10,000 players a season), so
+        # take an evenly spaced sample of finished games and of players: enough to read their shape and to
+        # compare them with plays/date, lineups/team and substitutions/team.
+        final = sorted((g for g in games if str(g.get("status")).lower() == "final"), key=lambda g: g["id"])
+        for g in final[:: max(1, len(final) // max(1, args.sample))][: args.sample]:
+            for name, ep in [("plays_game", "plays/game"), ("substitutions_game", "substitutions/game"), ("lineups_game", "lineups/game")]:
+                p.unit(name, f"{tag}_{g['id']}", f"{ep}/{g['id']}")
+        pstats = sorted(p.unit("stats_player_season", tag, "stats/player/season", s, keep=True) or [], key=lambda r: r["athleteId"])
+        for r in pstats[:: max(1, len(pstats) // max(1, args.sample))][: args.sample]:
+            for name, ep in [("plays_player", "plays/player"), ("substitutions_player", "substitutions/player")]:
+                p.unit(name, f"{tag}_{r['athleteId']}", f"{ep}/{r['athleteId']}", s)
 
         # per-team views that have no season-wide form
         for tid, tname in zip(team_ids, team_names):
