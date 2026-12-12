@@ -1,39 +1,110 @@
 # NCAA men's basketball content pipeline
 
-DataExpert.io boot camp capstone. Real NCAA men's basketball data (CollegeBasketballData.com plus
-NCAA.com news) lands in Iceberg on AWS Glue, flows through Snowflake and dbt, passes a quality gate and
-feeds an agent that queues a weekly series of social posts. A Streamlit app shows the pipeline.
+DataExpert.io boot camp capstone. Real NCAA men's basketball data (CollegeBasketballData.com plus NCAA.com news)
+lands in Iceberg on AWS Glue, flows through Snowflake and dbt, passes a quality gate and feeds an agent that queues a
+weekly series of social posts. A Streamlit app shows the pipeline.
 
-The spec is [REQUIREMENTS.md](REQUIREMENTS.md); the rules for AI assistants are in [CLAUDE.md](CLAUDE.md).
+The spec is [REQUIREMENTS.md](REQUIREMENTS.md). Rules for AI assistants are in [CLAUDE.md](CLAUDE.md).
 
-## Setup
+## Quick start
 
 ```
+# 1. dev tools (tests, dbt, Streamlit): their own venv, NOT .venv (Astro owns that one, see Airflow below)
 python3.12 -m venv .venv-dev && . .venv-dev/bin/activate && pip install -r requirements-dev.txt
-cp .env.example .env
-pre-commit install
+pre-commit install                      # secret scan on every commit (needs gitleaks: brew install gitleaks)
 pytest -q
+
+# 2. secrets and settings
+cp .env.example .env                    # then fill it in; .env is git-ignored
+
+# 3. one-time cloud setup (each is idempotent: it only creates what is missing)
+python scripts/setup_snowflake.py       # ops schema and tables in Snowflake
+python scripts/setup_glue.py            # the Glue namespace for the Iceberg tables
+
+# 4. start Airflow (see below), then unpause cbb_daily in the UI at http://localhost:8081
 ```
 
-Fill `.env` (git-ignored). Every variable is listed, with a comment, in [.env.example](.env.example).
-Thresholds, intervals and budgets are in [include/cbb/config.yaml](include/cbb/config.yaml), never in code.
+## Airflow: how it runs here
+
+Airflow runs under the **Astro CLI in standalone mode: no Docker**. This project has **its own Airflow instance**, separate
+from any other project on the machine (for example `w3d1_airflow`). Separate instances is normal practice: each keeps its own
+metadata database, Python environment, secrets and DAGs, so a change or a crash in one never touches the other.
+
+| | This project (capstone) | `w3d1_airflow` (class labs) |
+|---|---|---|
+| Web UI | http://localhost:**8081** | http://localhost:8080 |
+| Task-log port | **8794** (`.env`) | 8793 |
+| Metadata database | `.astro/standalone/airflow.db` (this folder) | its own |
+| Python environment | `.venv`, built by Astro from `requirements.txt` | its own `.venv` |
+| Secrets | this folder's `.env` | its own `.env` |
+
+**Start / stop / check**
+
+```
+astro dev start --standalone --port 8081 --no-proxy --no-browser     # start (first start builds .venv: a few minutes)
+astro dev ps                                                           # status
+astro dev logs -f                                                      # follow the logs
+astro dev stop                                                         # stop
+```
+
+- Needs the Astro CLI (`brew install astro`) and **`uv`** on the PATH. `uv` installs to `~/.local/bin`; if a fresh terminal
+  says "uv not found", add that folder to the PATH.
+- `astro dev restart` reloads `.env` after you change it.
+- Never use `--docker`. The one-line `Dockerfile` exists only because Astro reads the Airflow version from it, even in standalone mode.
+- Two virtual environments, on purpose: **`.venv`** is Astro's (Airflow plus `requirements.txt`); **`.venv-dev`** is yours (pytest, dbt, Streamlit).
+  Do not install dev tools into `.venv`. Do not delete `.venv` while something is running from it.
+- DAGs start **paused**. Nothing spends API calls until you unpause `cbb_daily`. It is scheduled `@daily` (UTC) and loads the run
+  date plus a 3-day look-back.
+
+**Run one date by hand, without the scheduler** (what the tests and demos use). It uses a throwaway Airflow home, so it never
+touches the running instance:
+
+```
+AIRFLOW_HOME=/tmp/cbb_af AIRFLOW__CORE__LOAD_EXAMPLES=False AIRFLOW__CORE__DAGS_FOLDER=$PWD/dags PYTHONPATH=$PWD/include \
+  .venv/bin/airflow dags test cbb_daily 2026-12-10      # with .env loaded; run `airflow db migrate` once first
+```
+
+**Where the data and the evidence go**
+
+- Raw files land under `data/landing/` (git-ignored) and are then written to Iceberg tables in Glue (`<namespace>.raw_<dataset>`).
+- Every CBBD call is a row in `<ops schema>.api_call_log`; every run is a row in `<ops schema>.pipeline_run_log`.
+  Every Snowflake session, API call and run record carries the same tag `{dag, task, ds, run}`, so one run can be followed
+  across all three. The queries are in [sql/observability.sql](sql/observability.sql).
+- `CBB_BACKEND=local` switches the call log and run log to local files (no Snowflake needed): handy for tests.
+
+**Troubleshooting**
+
+| Symptom | Cause and fix |
+|---|---|
+| `uv` is required but was not found | Put `~/.local/bin` on the PATH |
+| `error parsing Dockerfile` | The one-line `Dockerfile` is missing: Astro needs it for the Airflow version |
+| Port already in use | Another instance holds it. This project uses 8081 and 8794 |
+| A task fails with "Programmatic access token is invalid" or an AWS signature error | `.env` was changed after Airflow started: `astro dev restart` |
+| `cbb_daily` refuses to start: "calls left in the shared pool" | The shared CBBD monthly allowance is nearly used up (reserve in `config.yaml`) |
+
+## Settings and secrets
+
+Every variable is listed, with a comment, in [.env.example](.env.example). Thresholds, intervals and budgets are in
+[include/cbb/config.yaml](include/cbb/config.yaml), never in code.
 
 | Variable group | Purpose |
 |---|---|
 | `CBBD_*` | CollegeBasketballData.com key and base URL |
 | `ANTHROPIC_*` | Claude API (news extraction, agent) |
-| `SNOWFLAKE_*` | Snowflake account, role, warehouses, key-pair auth |
-| `AWS_*`, `GLUE_*`, `PYICEBERG_*`, `ICEBERG_CATALOG` | Glue catalog and S3 warehouse for Iceberg |
+| `SNOWFLAKE_*` | account, role, warehouses, key-pair auth, the database and the ops and raw schemas |
+| `AWS_*`, `GLUE_*`, `PYICEBERG_*`, `ICEBERG_CATALOG` | Glue catalog, S3 warehouse, namespace and table prefix |
+| `AIRFLOW__*` | this instance's task-log port, no example DAGs |
+| `CBB_BACKEND`, `CBB_DATA_DIR`, `CBB_LOG_DIR` | local-versus-Snowflake backend and local folders |
 | `ALERT_WEBHOOK_URL` | Slack-compatible alert webhook |
 
 ## Layout
 
-See the tree in [CLAUDE.md](CLAUDE.md). Airflow runs under the Astro CLI in standalone mode, not Docker, on its own port beside other projects:
-`astro dev start --standalone --port 8081 --no-proxy --no-browser` (needs `uv` on PATH). UI: http://localhost:8081.
+See the tree in [CLAUDE.md](CLAUDE.md). `dags/` only wires tasks; the logic is in `include/cbb/`; `scripts/` holds one-time setup and the raw-data tools.
 
 ## API budget
 
-All CBBD calls go through `include/cbb/api` (logged, budget-guarded, retried). Limits are in `config.yaml`.
+All CBBD calls go through `include/cbb/api` (logged, budget-guarded, retried). The allowance is shared with the football
+project: `GET /info` reports it and consumes no calls. A daily run refuses to start when the pool is nearly empty.
 
 ## Measured numbers (to be filled with real measurements)
 
@@ -43,5 +114,10 @@ All CBBD calls go through `include/cbb/api` (logged, budget-guarded, retried). L
 
 ## Design decisions
 
-_To be written as each decision is made (Iceberg + WAP, live data in native tables FR-14, keys FR-31,
-time zones FR-32, the deferred MCP decision D5)._
+_To be written as each decision is made (Iceberg + WAP, live data in native tables FR-14, keys FR-31, time zones FR-32,
+the deferred MCP decision D5). Decided so far:_
+
+- **Raw layout is interim.** Iceberg raw tables hold the FR-02 columns plus the record as JSON, partitioned by run date. Typed columns and the FR-03 partitioning arrive with the data models.
+- **Plays repeat across dates.** `plays/date` returns a game with an unknown start time for its own date and the day before. Raw keeps both copies; staging keeps the latest per play id.
+- **API caps count rows.** games/teams and games/players stop at 3,000 and 1,000 rows (two per game), so windows split until nothing is cut off.
+- **Own Airflow instance** per project, standalone mode, own ports (above).

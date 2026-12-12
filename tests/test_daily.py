@@ -115,14 +115,14 @@ class SqlRecorder:
 
 def test_snowflake_run_log_is_delete_then_insert_in_one_transaction():
     conn = SqlRecorder()
-    SnowflakeRunLog(conn).record("cbb_daily", "2026-12-11", "2026-12-11T00:00:00Z", "r", {"a": 1})
+    SnowflakeRunLog(conn, "DB", "OPS").record("cbb_daily", "2026-12-11", "2026-12-11T00:00:00Z", "r", {"a": 1})
     assert conn.sql == ["begin", "delete", "insert", "commit"]
 
 
 def test_snowflake_run_log_rolls_back_when_the_insert_fails():
     conn = SqlRecorder(fail_on="insert")
     with pytest.raises(RuntimeError):
-        SnowflakeRunLog(conn).record("cbb_daily", "2026-12-11", "2026-12-11T00:00:00Z", "r", {})
+        SnowflakeRunLog(conn, "DB", "OPS").record("cbb_daily", "2026-12-11", "2026-12-11T00:00:00Z", "r", {})
     assert conn.sql == ["begin", "delete", "rollback"]
 
 
@@ -248,3 +248,65 @@ def test_duplicate_play_inside_one_date_file_still_fails(tmp_path):
     land.write("plays_date", "2026-12-11", "2026-12-07", "e", {}, [{"id": 10}, {"id": 10}], "r")
     with pytest.raises(AuditFailed, match="duplicate"):
         verify_batch(land, "2026-12-11", CFG)
+
+
+# ---- SQL identifiers (OP-25) ------------------------------------------------------------------------
+def test_identifier_validation_blocks_injection():
+    from cbb.queries import ident
+    assert ident("student_malex_cbb_ops") == "STUDENT_MALEX_CBB_OPS"
+    for bad in ("x; drop table t", "a.b", "", "1abc", "ops schema", "x'--"):
+        with pytest.raises(ValueError):
+            ident(bad)
+
+
+def test_setup_statements_create_only_the_named_schemas_and_tables():
+    from cbb.queries import setup_statements
+    stmts = setup_statements("BOOTCAMP", "STUDENT_MALEX_CBB_OPS", "STUDENT_MALEX_CBB_RAW")
+    assert all(s.lstrip().startswith("create ") and "if not exists" in s for s in stmts)
+    assert not any(w in " ".join(stmts).lower() for w in ("drop ", "replace ", "truncate", "delete "))
+
+
+# ---- runtime and the shared-pool check --------------------------------------------------------------------
+def test_pool_check_refuses_when_the_shared_pool_is_nearly_empty(cfg):
+    from cbb.runtime import check_pool
+
+    class C:
+        def __init__(self, left): self.left = left
+        def pool(self): return {"remainingCalls": self.left, "usedCalls": 1, "monthlyLimit": 75000}
+    assert check_pool(C(50000), cfg)["remaining"] == 50000
+    with pytest.raises(RuntimeError, match="shared pool"):
+        check_pool(C(cfg["budget"]["pool_reserve"] - 1), cfg)
+
+
+def test_runtime_rejects_an_unknown_backend(cfg):
+    from cbb import runtime
+    with pytest.raises(ValueError, match="CBB_BACKEND"):
+        with runtime.services(dag="d", task="t", ds="2026-12-11", run="r", backend="oracle", cfg=cfg,
+                              env={"CBBD_API_KEY": "k", "CBBD_BASE_URL": "http://x"}):
+            pass
+
+
+def test_local_backend_needs_no_snowflake(cfg, tmp_path):
+    from cbb import runtime
+    env = {"CBBD_API_KEY": "k", "CBBD_BASE_URL": "http://x", "CBB_DATA_DIR": str(tmp_path), "CBB_LOG_DIR": str(tmp_path)}
+    with runtime.services(dag="d", task="t", ds="2026-12-11", run="r", backend="local", cfg=cfg, env=env) as svc:
+        svc.run_log.record("d", "2026-12-11", "2026-12-11T00:00:00Z", "r", {})
+    assert (tmp_path / "ops" / "pipeline_run_log.json").exists()
+
+
+# ---- publish orchestration (FR-06) -----------------------------------------------------------------------
+def test_audit_all_drops_every_branch_when_one_audit_fails(tmp_path):
+    from pyiceberg.catalog.sql import SqlCatalog
+    from cbb.daily import publish
+    from cbb.iceberg import wap
+    cat = SqlCatalog("t", uri=f"sqlite:///{tmp_path}/c.db", warehouse=f"file://{tmp_path}/wh")
+    cat.create_namespace("cbb")
+    env = lambda n: {"_loaded_at_utc": "2026-12-11T10:00:00+00:00", "_run_id": "r", "_tag": "", "_source_endpoint": "e", "_request_params": "{}", "_unit": "u", "record": {"i": n}}
+    staged = {"a": wap.stage(cat, "cbb.a", "2026-12-10", "r1", [env(1), env(2)]),
+              "b": wap.stage(cat, "cbb.b", "2026-12-10", "r1", [env(1)])}
+    staged["b"]["rows"] = 99                                   # corrupt the expectation: audit of b must fail
+    with pytest.raises(wap.AuditFailed):
+        publish.audit_all(cat, staged)
+    for d, s in staged.items():                                # nothing published, every branch dropped
+        t = cat.load_table(s["target"])
+        assert wap._head(t) == s["base_id"] and wap._head(t, s["branch"]) is None

@@ -52,10 +52,10 @@ class FakeConn:
 
 def test_snowflake_log_uses_bound_parameters():
     sink = []
-    log = SnowflakeCallLog(lambda: FakeConn(sink))
+    log = SnowflakeCallLog(FakeConn(sink), "DB", "OPS_SCHEMA")
     log.record(rec(datetime(2026, 12, 11, 8, 0, tzinfo=timezone.utc)))
     sql, args = sink[0]
-    assert sql.startswith("insert into ops.api_call_log") and "%s" in sql and "games" not in sql
+    assert sql.startswith("insert into DB.OPS_SCHEMA.api_call_log") and "%s" in sql and "games" not in sql
     assert log.month_to_date(("live", "daily"), datetime(2026, 12, 11, tzinfo=timezone.utc)) == 42
     assert "caller in (%s, %s)" in sink[1][0]
 

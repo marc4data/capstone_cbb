@@ -15,6 +15,7 @@ budget:                                # CBBD Tier 3, shared with the football p
   backfill_ceiling: 55000              # OP-03: backfill stops when month-to-date calls would pass this
   live_monthly_cap: 15000              # OP-02
   live_step_down_at: 0.80              # OP-02: at 80% of the live cap the high tier steps down to low
+  pool_reserve: 10000                  # a daily run refuses to start if the shared pool (GET /info) has fewer calls left
 
 daily:                                 # FR-05
   lookback_days: 3

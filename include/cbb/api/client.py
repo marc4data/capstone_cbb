@@ -38,6 +38,13 @@ class CbbdClient:
         self._rng = rng
         self._clock = clock or (lambda: datetime.now(timezone.utc))
 
+    def pool(self) -> dict:
+        """The shared monthly allowance from GET /info. It consumes no calls, so it is not logged as a call."""
+        resp = self._session.get(f"{self._base}/info", headers={"Authorization": f"Bearer {self._key}"}, timeout=self._timeout)
+        if resp.status_code != 200:
+            raise ApiError("info", resp.status_code, 1, _detail(resp))
+        return resp.json()
+
     def get(self, endpoint: str, params: dict | None, caller: str, run_id: str, tag: str = ""):
         """GET `endpoint`, return the decoded JSON. Raises BudgetExceeded or ApiError."""
         url = f"{self._base}/{endpoint.lstrip('/')}"

@@ -1,36 +1,83 @@
 """Builds the services a DAG task needs from the environment. Backends are chosen here, not in DAG files (OP-25).
 
-Until Snowflake and Iceberg credentials are in place everything is local: file call log, local landing, file run log.
+CBB_BACKEND=snowflake (default): call log and run log in Snowflake through one tagged connection per task (OP-20).
+CBB_BACKEND=local: files under CBB_DATA_DIR / CBB_LOG_DIR, for tests and for working without Snowflake.
+Landing is local files for now; the Iceberg landing replaces it (see include/cbb/iceberg).
 """
 from __future__ import annotations
 
 import os
+from contextlib import contextmanager
+from dataclasses import dataclass
 from pathlib import Path
 
-from cbb.api import BudgetGuard, CbbdClient, FileCallLog
+from cbb.airflow_common import tagged_connection
+from cbb.api import BudgetGuard, CbbdClient, FileCallLog, SnowflakeCallLog
 from cbb.config import load_config, require_env
 from cbb.daily.landing import LocalLanding
-from cbb.daily.runlog import FileRunLog
+from cbb.daily.runlog import FileRunLog, SnowflakeRunLog
 
 ROOT = Path(__file__).resolve().parents[2]
 
 
-def data_dir() -> Path:
-    return Path(os.environ.get("CBB_DATA_DIR") or ROOT / "data")
+@dataclass
+class Services:
+    client: CbbdClient
+    landing: object
+    run_log: object
+    call_log: object
 
 
-def make_client(cfg=None, environ=None):
-    cfg = cfg or load_config()
-    env = environ if environ is not None else os.environ
-    log = FileCallLog(Path(env.get("CBB_LOG_DIR") or ROOT / "logs") / "api_calls.jsonl")
-    guard = BudgetGuard(lambda callers: log.month_to_date(callers), cfg["budget"])
-    client = CbbdClient(require_env("CBBD_API_KEY", env), require_env("CBBD_BASE_URL", env), log, guard, cfg["api"])
-    return client
+def data_dir(env=None) -> Path:
+    return Path((env or os.environ).get("CBB_DATA_DIR") or ROOT / "data")
 
 
-def make_landing():
-    return LocalLanding(data_dir() / "landing")
+def make_landing(env=None):
+    return LocalLanding(data_dir(env) / "landing")
 
 
-def make_run_log():
-    return FileRunLog(data_dir() / "ops" / "pipeline_run_log.json")
+@contextmanager
+def services(*, dag: str, task: str, ds: str, run: str, backend: str | None = None, cfg=None, env=None, connect=None):
+    """The client, landing and run log for one task. Opens (and closes) the tagged Snowflake connection if needed."""
+    cfg, env = cfg or load_config(), env if env is not None else os.environ
+    backend = backend or env.get("CBB_BACKEND", "snowflake")
+    key, base = require_env("CBBD_API_KEY", env), require_env("CBBD_BASE_URL", env)
+    if backend == "local":
+        log = FileCallLog(Path(env.get("CBB_LOG_DIR") or ROOT / "logs") / "api_calls.jsonl")
+        guard = BudgetGuard(lambda callers: log.month_to_date(callers), cfg["budget"])
+        client = CbbdClient(key, base, log, guard, cfg["api"])
+        yield Services(client, make_landing(env), FileRunLog(data_dir(env) / "ops" / "pipeline_run_log.json"), log)
+        return
+    if backend != "snowflake":
+        raise ValueError(f"CBB_BACKEND must be 'snowflake' or 'local', got {backend!r}")
+    from cbb.snowflake_conn import connect as sf_connect
+    db, ops = require_env("SNOWFLAKE_DATABASE", env), require_env("SNOWFLAKE_SCHEMA_OPS", env)
+    with tagged_connection(connect or sf_connect, dag=dag, task=task, ds=ds, run=run) as conn:
+        log = SnowflakeCallLog(conn, db, ops)
+        guard = BudgetGuard(lambda callers: log.month_to_date(callers), cfg["budget"])
+        client = CbbdClient(key, base, log, guard, cfg["api"])
+        yield Services(client, make_landing(env), SnowflakeRunLog(conn, db, ops), log)
+
+
+def check_pool(client, cfg) -> dict:
+    """Refuse to start when the shared monthly allowance is nearly used up. GET /info consumes no calls."""
+    pool = client.pool()
+    reserve = cfg["budget"]["pool_reserve"]
+    if pool["remainingCalls"] < reserve:
+        raise RuntimeError(f"Only {pool['remainingCalls']} calls left in the shared pool (reserve {reserve}); not starting.")
+    return {"remaining": pool["remainingCalls"], "used": pool["usedCalls"], "limit": pool["monthlyLimit"]}
+
+
+def make_catalog(env=None):
+    """The Glue Iceberg catalog from the environment (class infrastructure: Glue in us-west-2, S3 warehouse)."""
+    from pyiceberg.catalog import load_catalog
+    env = env if env is not None else os.environ
+    return load_catalog("glue", **{"type": "glue", "warehouse": require_env("GLUE_WAREHOUSE", env),
+                                   "client.region": env.get("AWS_DEFAULT_REGION") or "us-west-2"})
+
+
+def iceberg_target(dataset: str, env=None) -> str:
+    """`<namespace>.<prefix><dataset>`, lower case (Glue names are lower case)."""
+    env = env if env is not None else os.environ
+    from cbb.iceberg.wap import table_name
+    return table_name(require_env("GLUE_ICEBERG_NAMESPACE", env).lower(), env.get("GLUE_TABLE_PREFIX", "raw_"), dataset)

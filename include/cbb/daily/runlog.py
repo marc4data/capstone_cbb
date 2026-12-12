@@ -23,21 +23,18 @@ class FileRunLog:
 
 
 class SnowflakeRunLog:
-    DELETE = "delete from ops.pipeline_run_log_v2 where dag_id = %s and interval_start_utc = %s"
-    INSERT = ("insert into ops.pipeline_run_log_v2 "
-              "(dag_id, ds, interval_start_utc, airflow_run_id, summary, recorded_at_utc) "
-              "select %s, %s, %s, %s, parse_json(%s), %s")
-
-    def __init__(self, conn):
+    def __init__(self, conn, database: str, ops_schema: str):
+        from cbb import queries
         self.conn = conn            # opened with airflow_common.tagged_connection (OP-20)
+        self.delete, self.insert = queries.delete_run(database, ops_schema), queries.insert_run(database, ops_schema)
 
     def record(self, dag_id: str, ds: str, interval_start_utc: str, airflow_run_id: str, summary: dict) -> dict:
         cur = self.conn.cursor()
         cur.execute("begin")
         try:
-            cur.execute(self.DELETE, (dag_id, interval_start_utc))
-            cur.execute(self.INSERT, (dag_id, ds, interval_start_utc, airflow_run_id, json.dumps(summary),
-                                      datetime.now(timezone.utc).replace(tzinfo=None)))
+            cur.execute(self.delete, (dag_id, interval_start_utc))
+            cur.execute(self.insert, (dag_id, ds, interval_start_utc.replace("T", " ").rstrip("Z"), airflow_run_id,
+                                      json.dumps(summary), datetime.now(timezone.utc).replace(tzinfo=None)))
             cur.execute("commit")
         except Exception:
             cur.execute("rollback")

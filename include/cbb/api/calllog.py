@@ -56,36 +56,24 @@ class InMemoryCallLog:
 
 
 class SnowflakeCallLog:
-    """Writes to ops.api_call_log. `connect` returns a Snowflake connection (a context manager)."""
+    """Writes to <database>.<ops schema>.api_call_log. `conn` is a connection opened with tagged_connection (OP-20)."""
 
-    INSERT = (
-        "insert into ops.api_call_log "
-        "(called_at_utc, endpoint, params, status, latency_ms, run_id, caller, tag) "
-        "values (%s, %s, %s, %s, %s, %s, %s, %s)"
-    )
-    COUNT = "select count(*) from ops.api_call_log where called_at_utc >= %s"
-    COUNT_CALLERS = COUNT + " and caller in ({marks})"
-
-    def __init__(self, connect):
-        self._connect = connect
+    def __init__(self, conn, database: str, ops_schema: str):
+        from cbb import queries
+        self._conn = conn
+        self._insert = queries.insert_api_call(database, ops_schema)
+        self._count = lambda n: queries.count_api_calls(database, ops_schema, n)
 
     def record(self, rec: CallRecord) -> None:
-        with self._connect() as conn:
-            conn.cursor().execute(self.INSERT, (
-                rec.called_at_utc.replace(tzinfo=None), rec.endpoint, rec.params, rec.status,
-                rec.latency_ms, rec.run_id, rec.caller, rec.tag,
-            ))
+        self._conn.cursor().execute(self._insert, (
+            rec.called_at_utc.astimezone(timezone.utc).replace(tzinfo=None), rec.endpoint, rec.params, rec.status,
+            rec.latency_ms, rec.run_id, rec.caller, rec.tag))
 
     def month_to_date(self, callers=None, now: datetime | None = None) -> int:
         start = month_start_utc(now or datetime.now(timezone.utc)).replace(tzinfo=None)
-        if callers is None:
-            sql, args = self.COUNT, (start,)
-        else:
-            callers = tuple(callers)
-            sql = self.COUNT_CALLERS.format(marks=", ".join(["%s"] * len(callers)))
-            args = (start, *callers)
-        with self._connect() as conn:
-            return conn.cursor().execute(sql, args).fetchone()[0]
+        callers = tuple(callers) if callers is not None else ()
+        sql = self._count(len(callers))
+        return self._conn.cursor().execute(sql, (start, *callers)).fetchone()[0]
 
 
 class FileCallLog:

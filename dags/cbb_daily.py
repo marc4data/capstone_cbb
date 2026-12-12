@@ -28,7 +28,9 @@ Lands the run date (a UTC day) plus a look-back window (default 3 days, to catch
    are split in half whenever a response reaches the API's cap, plays/date is one call per UTC date,
    rankings is refreshed for the season.
 3. **verify**: audits the landed batch (no null or duplicate keys, box scores present when games are).
-4. **record_run**: replaces this date's row in the run log. Runs only after verify succeeds.
+4. **publish**: write-audit-publish to Iceberg on Glue: stage each dataset on a private branch, audit the branches,
+   then move `main`. A failed audit leaves `main` unchanged.
+5. **record_run**: replaces this date's row in the run log. Runs only after publish succeeds.
 
 Every task is safe to rerun for the same `ds`: landing and the run log replace, never append. Every API call
 carries a tag with the DAG, task, date and run, so a run can be joined across the call log and the run log.
@@ -42,16 +44,21 @@ def _ctx():
 
 
 def _services(run_ds):
+    """The task's services: client, landing, run log and tag. One tagged Snowflake connection per task (OP-20)."""
     from cbb import runtime
     dag_id, task_id, run_id = _ctx()
-    return runtime.make_client(), runtime.make_landing(), run_id, run_tag(dag_id, task_id, run_ds, run_id)
+    return runtime.services(dag=dag_id, task=task_id, ds=run_ds, run=run_id), run_id, run_tag(dag_id, task_id, run_ds, run_id)
 
 
 @task
 def plan(run_ds, lookback_days):
+    from cbb import runtime
     from cbb.daily.window import daily_dates, season_of
     dates = daily_dates(run_ds, int(lookback_days))
-    return {"ds": run_ds, "dates": [d.isoformat() for d in dates], "season": season_of(dates[-1])}
+    ctx, _, _ = _services(run_ds)
+    with ctx as svc:
+        pool = runtime.check_pool(svc.client, CFG)
+    return {"ds": run_ds, "dates": [d.isoformat() for d in dates], "season": season_of(dates[-1]), "pool": pool}
 
 
 def _dates(plan_summary):
@@ -59,28 +66,29 @@ def _dates(plan_summary):
     return [date.fromisoformat(d) for d in plan_summary["dates"]]
 
 
+def _extract(run_ds, plan_summary, dataset, kind, fn):
+    ctx, run_id, tag = _services(run_ds)
+    item = next(i for i in DAILY[kind] if i["dataset"] == dataset)
+    with ctx as svc:
+        return fn(item, _dates(plan_summary), client=svc.client, landing=svc.landing, ds=run_ds, run_id=run_id, tag=tag)
+
+
 @task
 def extract_windowed(run_ds, plan_summary, dataset):
     from cbb.daily import extract
-    client, landing, run_id, tag = _services(run_ds)
-    item = next(i for i in DAILY["windowed"] if i["dataset"] == dataset)
-    return extract.extract_windowed(item, _dates(plan_summary), client=client, landing=landing, ds=run_ds, run_id=run_id, tag=tag)
+    return _extract(run_ds, plan_summary, dataset, "windowed", extract.extract_windowed)
 
 
 @task
 def extract_per_date(run_ds, plan_summary, dataset):
     from cbb.daily import extract
-    client, landing, run_id, tag = _services(run_ds)
-    item = next(i for i in DAILY["per_date"] if i["dataset"] == dataset)
-    return extract.extract_per_date(item, _dates(plan_summary), client=client, landing=landing, ds=run_ds, run_id=run_id, tag=tag)
+    return _extract(run_ds, plan_summary, dataset, "per_date", extract.extract_per_date)
 
 
 @task
 def extract_season_wide(run_ds, plan_summary, dataset):
     from cbb.daily import extract
-    client, landing, run_id, tag = _services(run_ds)
-    item = next(i for i in DAILY["season_wide"] if i["dataset"] == dataset)
-    return extract.extract_season_wide(item, _dates(plan_summary), client=client, landing=landing, ds=run_ds, run_id=run_id, tag=tag)
+    return _extract(run_ds, plan_summary, dataset, "season_wide", extract.extract_season_wide)
 
 
 @task
@@ -91,11 +99,36 @@ def verify(run_ds, extraction):
 
 
 @task
-def record_run(run_ds, plan_summary, extraction, verification):
+def wap_stage(run_ds, verification):
+    """Write the landed batch to a private Iceberg branch per table. main is not touched."""
     from cbb import runtime
-    summary = {"plan": plan_summary, "extraction": extraction, "verification": verification}
-    dag_id, _, run_id = _ctx()
-    return runtime.make_run_log().record(dag_id, run_ds, f"{run_ds}T00:00:00Z", run_id, summary)
+    from cbb.daily import publish
+    dag_id, task_id, run_id = _ctx()
+    return publish.stage_all(runtime.make_catalog(), runtime.make_landing(), runtime.iceberg_target, run_ds, run_id, DAILY)
+
+
+@task
+def wap_audit(run_ds, staged):
+    from cbb import runtime
+    from cbb.daily import publish
+    return publish.audit_all(runtime.make_catalog(), staged)
+
+
+@task
+def wap_publish(run_ds, staged, audited):
+    """Promote the audited branches to main. Runs only after every audit passed."""
+    from cbb import runtime
+    from cbb.daily import publish
+    return publish.publish_all(runtime.make_catalog(), staged)
+
+
+@task
+def record_run(run_ds, plan_summary, extraction, verification, published):
+    ctx, run_id, _ = _services(run_ds)
+    summary = {"plan": plan_summary, "extraction": extraction, "verification": verification, "published": published}
+    dag_id, _, _ = _ctx()
+    with ctx as svc:
+        return svc.run_log.record(dag_id, run_ds, f"{run_ds}T00:00:00Z", run_id, summary)
 
 
 @dag(
@@ -135,7 +168,11 @@ def cbb_daily():
 
     verified = verify(RUN_DS, results)
     planned >> extract_group
-    record_run(RUN_DS, planned, results, verified)
+    with TaskGroup("publish"):
+        staged = wap_stage(RUN_DS, verified)
+        audited = wap_audit(RUN_DS, staged)
+        published = wap_publish(RUN_DS, staged, audited)
+    record_run(RUN_DS, planned, results, verified, published)
 
 
 cbb_daily()

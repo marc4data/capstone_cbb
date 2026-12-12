@@ -37,6 +37,15 @@ class LocalLanding:
                 out[path.name.removesuffix(".jsonl.gz")] = [json.loads(line)["record"] for line in fh]
         return out
 
+    def read_envelopes(self, dataset: str, ds: str) -> list[dict]:
+        """Every landed row with its FR-02 columns and the unit (file) it came from."""
+        out = []
+        for path in sorted((self.root / dataset / f"ds={ds}").glob("*.jsonl.gz")):
+            unit = path.name.removesuffix(".jsonl.gz")
+            with gzip.open(path, "rt", encoding="utf-8") as fh:
+                out += [{**json.loads(line), "_unit": unit} for line in fh]
+        return out
+
     def read(self, dataset: str, ds: str) -> list[dict]:
         out = []
         for path in sorted((self.root / dataset / f"ds={ds}").glob("*.jsonl.gz")):
