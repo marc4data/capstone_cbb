@@ -16,7 +16,8 @@ agent's history. DataExpert.io boot camp capstone; deadline 2027-01-04 11:59 PM 
 - Python 3.12 (pinned), PyIceberg with the Glue catalog (pinned to the class repo's commit), `requests`
 - AWS Glue + S3 for Iceberg; Snowflake reads it through the database linked to `GLUE_ICEBERG_INT`
 - Snowflake + dbt Core (dbt-snowflake), key-pair auth, profile in git-ignored `profiles.yml`
-- Airflow on Astro (Docker) for every schedule
+- Airflow under the Astro CLI in **standalone mode (no Docker)** for every schedule
+- direnv `.envrc` for non-secret environment, `.env` (git-ignored) for secrets, following `w3d1_airflow`
 - Claude API (class credential) for news extraction and the agent
 - Streamlit for the app
 
@@ -42,11 +43,8 @@ claude_work/          register, prompts and reports for rounds (see Round contra
 
 Run from the repo root.
 
-Start Airflow locally:
-
-```
-astro dev start --docker
-```
+Airflow runs in Astro standalone mode, not Docker. The exact start command is recorded here only after
+it has been run successfully in this project; until then, do not invent one, and never use `--docker`.
 
 Python tests:
 
@@ -98,6 +96,12 @@ streamlit run app/streamlit_app.py
 - Ops tables live in the `ops` schema: `api_call_log`, `pipeline_run_log`, `post_queue`,
   `agent_action_log`.
 - Config (thresholds, intervals, rules, budgets) lives in `include/cbb/config.yaml`, not in code.
+- **Airflow logging follows `REQUIREMENTS.md` §8.1 (OP-20 to OP-27), modelled on
+  `../w3d1_airflow/dags/dataexpert_course_search_pipeline.py`.** Read that file and its helpers in
+  `../w3d1_airflow/dags/dataexpert_day2/` before writing or changing any DAG. In short: every Snowflake
+  connection sets the JSON `QUERY_TAG` (dag, task, ds, run); tasks return small JSON summaries; every
+  DAG ends with an idempotent `record_run` into `ops.pipeline_run_log`; work outside Snowflake (API
+  calls, Iceberg writes) is logged with the same four fields; DAG files only wire tasks.
 - Commit messages start with the requirement id(s): `FR-06: WAP audit on daily load`.
 
 ## Definition of done (every round)
@@ -151,6 +155,13 @@ A round whose body is a long live job (for example the backfill) says so when it
 progress line, what it is blocked on, what is already proven, and no handoff cell yet.
 
 ## Known traps
+
+- **Astro standalone and the metadata DB.** In the class labs, the running standalone instance wrote
+  its metadata DB under `w2d1_airflow/.astro/standalone/airflow.db` instead of the project's own
+  folder. Before starting this project's Airflow, check which standalone instance is running and where
+  its `airflow.db` lives; confirm this project's DAGs are the ones loaded.
+- `QUERY_HISTORY` only shows Snowflake queries from the last 7 days, and credits are not visible to
+  `ALL_USERS_ROLE`. Do not claim credit attribution from it.
 
 - The PyIceberg pin comes from a GitHub commit, not PyPI (needed for `fast_forward_branch` in WAP);
   `pyarrow<26` because Astro Runtime pins NumPy 1.x. Do not "upgrade" either without being asked.

@@ -25,3 +25,7 @@ airflow.db
 logs/
 
 .DS_Store
+
+# local call log and raw API samples from exploration (real data, not for the repo)
+logs/
+explore/

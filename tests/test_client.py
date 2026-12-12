@@ -6,8 +6,8 @@ from cbb.api import ApiError, BudgetExceeded, BudgetGuard, CbbdClient, InMemoryC
 
 
 class Resp:
-    def __init__(self, status, body=None, headers=None):
-        self.status_code, self._body, self.headers = status, body, headers or {}
+    def __init__(self, status, body=None, headers=None, text=""):
+        self.status_code, self._body, self.headers, self.text = status, body, headers or {}, text
 
     def json(self):
         return self._body
@@ -88,3 +88,10 @@ def test_secret_never_reaches_the_log(cfg):
     client, log, _, _ = make(cfg, Resp(200, []))
     client.get("games", {"season": 2025, "api_key": "SECRET-KEY"}, "adhoc", "run-1")
     assert "SECRET-KEY" not in repr(log.records) and "api_key" not in log.records[0].params
+
+
+def test_client_error_carries_the_response_body_but_not_the_key(cfg):
+    client, _, _, _ = make(cfg, Resp(400, text="season is required"))
+    with pytest.raises(ApiError) as err:
+        client.get("stats/x", None, "adhoc", "run-1")
+    assert err.value.detail == "season is required" and "SECRET-KEY" not in str(err.value)

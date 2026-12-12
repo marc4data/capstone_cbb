@@ -2,8 +2,9 @@
 from __future__ import annotations
 
 import json
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from datetime import datetime, timezone
+from pathlib import Path
 
 CALLERS = ("backfill", "daily", "live", "adhoc")
 
@@ -84,3 +85,33 @@ class SnowflakeCallLog:
             args = (start, *callers)
         with self._connect() as conn:
             return conn.cursor().execute(sql, args).fetchone()[0]
+
+
+class FileCallLog:
+    """JSON-lines call log for use before the Snowflake ops schema exists (and as a local fallback).
+
+    One line per attempt, same fields as ops.api_call_log. The file is git-ignored.
+    """
+
+    def __init__(self, path):
+        self.path = Path(path)
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+
+    def record(self, rec: CallRecord) -> None:
+        row = asdict(rec)
+        row["called_at_utc"] = rec.called_at_utc.astimezone(timezone.utc).isoformat()
+        with open(self.path, "a", encoding="utf-8") as handle:
+            handle.write(json.dumps(row) + "\n")
+
+    def month_to_date(self, callers=None, now: datetime | None = None) -> int:
+        if not self.path.exists():
+            return 0
+        start = month_start_utc(now or datetime.now(timezone.utc))
+        count = 0
+        with open(self.path, encoding="utf-8") as handle:
+            for line in handle:
+                row = json.loads(line)
+                when = datetime.fromisoformat(row["called_at_utc"])
+                if when >= start and (callers is None or row["caller"] in callers):
+                    count += 1
+        return count

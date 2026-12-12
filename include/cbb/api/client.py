@@ -10,10 +10,19 @@ from .calllog import CallRecord, scrub_params
 from .retry import RETRYABLE_STATUS, next_delay
 
 
+def _detail(response) -> str:
+    """A short piece of the error body, to explain a 4xx. Never includes request headers."""
+    try:
+        return (response.text or "")[:300] if response is not None else ""
+    except Exception:  # noqa: BLE001
+        return ""
+
+
 class ApiError(Exception):
-    def __init__(self, endpoint: str, status: int | None, attempts: int):
-        super().__init__(f"CBBD {endpoint} failed with status {status} after {attempts} attempt(s)")
-        self.endpoint, self.status, self.attempts = endpoint, status, attempts
+    def __init__(self, endpoint: str, status: int | None, attempts: int, detail: str = ""):
+        super().__init__(f"CBBD {endpoint} failed with status {status} after {attempts} attempt(s)"
+                         + (f": {detail}" if detail else ""))
+        self.endpoint, self.status, self.attempts, self.detail = endpoint, status, attempts, detail
 
 
 class CbbdClient:
@@ -53,7 +62,7 @@ class CbbdClient:
                 return response.json()
             retryable = status is None or status in RETRYABLE_STATUS
             if not retryable or attempt == max_attempts:
-                raise ApiError(endpoint, status, attempt)
+                raise ApiError(endpoint, status, attempt, _detail(response))
             retry_after = response.headers.get("Retry-After") if response is not None else None
             kwargs = {"rng": self._rng} if self._rng else {}
             self._sleep(next_delay(attempt, status, retry_after, self._retries, **kwargs))

@@ -58,3 +58,15 @@ def test_snowflake_log_uses_bound_parameters():
     assert sql.startswith("insert into ops.api_call_log") and "%s" in sql and "games" not in sql
     assert log.month_to_date(("live", "daily"), datetime(2026, 12, 11, tzinfo=timezone.utc)) == 42
     assert "caller in (%s, %s)" in sink[1][0]
+
+
+def test_file_log_round_trips_and_counts_month_to_date(tmp_path):
+    from cbb.api import FileCallLog
+    log = FileCallLog(tmp_path / "calls.jsonl")
+    assert log.month_to_date() == 0
+    log.record(rec(datetime(2026, 11, 30, 23, 59, tzinfo=timezone.utc)))
+    log.record(rec(datetime(2026, 12, 2, tzinfo=timezone.utc), caller="live"))
+    log.record(rec(datetime(2026, 12, 3, tzinfo=timezone.utc)))
+    now = datetime(2026, 12, 11, tzinfo=timezone.utc)
+    assert log.month_to_date(None, now) == 2
+    assert log.month_to_date(("live",), now) == 1

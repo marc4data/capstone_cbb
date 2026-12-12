@@ -1,7 +1,7 @@
 # NCAA Men's Basketball Content Pipeline — Project Requirements
 
 **Owner:** Marc Alexander · **Course:** DataExpert.io Senior AI Analytics Engineering Boot Camp (capstone)
-**Version:** 1.0 draft · **Date:** 2026-12-11 · **Deadline:** 2027-01-04 11:59 PM PT
+**Version:** 1.1 draft (Astro standalone; Airflow logging standard §8.1) · **Date:** 2026-12-11 · **Deadline:** 2027-01-04 11:59 PM PT
 
 This document is the build specification for Claude Code. It supersedes the 2026-11-30 proposal where
 they differ, and folds in the instructor feedback of 2026-12-01. Requirement ids (`FR-`, `NFR-`, `DQ-`,
@@ -23,7 +23,7 @@ auditable agent and a Streamlit reviewer app.
 
 **In scope:** CBBD API (games, plays, player and team box scores, rankings, live scoreboard); NCAA.com
 news via the open-source `ncaa-api` wrapper; Iceberg landing on AWS Glue; Snowflake + dbt; Airflow
-(Astro) orchestration; Claude-API agent; Streamlit app.
+orchestration with the Astro CLI in standalone mode (no Docker); Claude-API agent; Streamlit app.
 
 **Out of scope:** posting to real social platforms (the queue is the action; `published_to_sandbox` at
 most); live play-by-play (CBBD does not supply it at live cadence; live data is scores only); betting
@@ -169,18 +169,37 @@ scoreboard ~4,500–9,000 calls/month; backfill unknown until FR-07 measures it.
 
 | Id | Requirement | Acceptance |
 |---|---|---|
-| OP-10 | Orchestrate with Airflow on Astro (the class standard). DAGs: `cbb_backfill` (manual), `cbb_daily` (load → WAP publish → `dbt build` → freshness → alert), `cbb_live_scores` (every minute; a short-circuit task decides whether this minute's tier is due), `cbb_news_daily`, `cbb_weekly_agent` (one task per series, by day), `cbb_iceberg_maintenance` (weekly). All schedules in UTC. | DAGs import cleanly; DAG integrity test passes. |
+| OP-10 | Orchestrate with Airflow run by the Astro CLI in **standalone mode, not Docker**. DAGs: `cbb_backfill` (manual), `cbb_daily` (load → WAP publish → `dbt build` → freshness → alert), `cbb_live_scores` (every minute; a short-circuit task decides whether this minute's tier is due), `cbb_news_daily`, `cbb_weekly_agent` (one task per series, by day), `cbb_iceberg_maintenance` (weekly). All schedules in UTC. | DAGs import cleanly; DAG integrity test passes. |
 | OP-11 | Every task MUST be idempotent for its logical date; `max_active_runs=1` on loaders. | Rerun of a date produces identical row counts. |
 | OP-12 | MUST alert to a webhook (`ALERT_WEBHOOK_URL`, Slack-compatible) on: audit failure, test failure, `skipped_data_quality`, freshness error, budget step-down. The message carries `run_id` and a link to the app's Data quality page. | Test alert received. |
-| OP-13 | MUST log every run to `ops.pipeline_run_log` (run id, DAG, start/end UTC, rows written per table, status). | App Pipeline page reads it. |
+| OP-13 | MUST log every run to `ops.pipeline_run_log` as specified in §8.1 (OP-22). | App Pipeline page reads it. |
 | OP-14 | MUST commit to named warehouses: one for loads, one for dbt and the app. Record backfill, daily and `dbt build` runtime and credits in the README. | README table with measured values. |
+
+### 8.1 Airflow logging standard
+
+**Reference implementation:** `w3d1_airflow/dags/dataexpert_course_search_pipeline.py`, with its helpers
+in `w3d1_airflow/dags/dataexpert_day2/course_search.py` and `queries.py`, and the observability
+queries in `w3d1_airflow/homework/query dag run metadata.sql`. Every DAG in this project MUST follow
+that pattern. Where this section and the reference differ, the reference wins and the difference is
+reported as a finding.
+
+| Id | Requirement | Acceptance |
+|---|---|---|
+| OP-20 | **Every Snowflake query is tagged.** Tasks open Snowflake only through one context manager that sets `QUERY_TAG` to compact JSON `{"dag", "task", "ds", "run"}`, with values reduced to a safe character set (the reference's `query_tag` / `set_query_tag`). No untagged connections anywhere in `include/cbb/`. | The per-run, per-task `QUERY_HISTORY` query returns rows for every task of a run. |
+| OP-21 | **Every task returns a small JSON summary** (counts, ids, actions taken, Iceberg snapshot ids), never data. XCom carries summaries only. | Code review; no task returns a DataFrame or row list. |
+| OP-22 | **Every DAG ends with a `record_run` task** that writes the collected summaries to `ops.pipeline_run_log` (`dag_id`, `ds`, `interval_start_utc`, `airflow_run_id`, `summary` VARIANT, `recorded_at_utc`) as a **delete-then-insert in one transaction**, keyed on `dag_id` + `interval_start_utc`, so reruns replace rather than duplicate. It runs only after the DAG's final verification task succeeds. For daily DAGs the interval start is the `ds`; for `cbb_live_scores` it is the minute. | Rerunning a date leaves exactly one row for it. |
+| OP-23 | **DAG defaults match the reference:** `doc_md` describing stages, parameters and rerun safety; `start_date` in UTC; `catchup` set deliberately with a comment; `is_paused_upon_creation=True`; `max_active_runs=1`; `dagrun_timeout`; `default_args` with `retries=2`, `retry_delay` 2 min, `retry_exponential_backoff=True`, `max_retry_delay` 15 min, `execution_timeout` 20 min (overridden per task where needed); typed `Param`s for run options; one `TaskGroup` per stage; sensors in `mode="reschedule"`. | DAG integrity test asserts these settings on every DAG. |
+| OP-24 | **Run date handling matches the reference:** the `RUN_DS` template that falls back to `dag_run.run_after` for manual runs, task parameters named `run_ds` (never `ds`), and validation through a `parse_ds` helper. | Unit test: a manual run without a logical date gets a valid date. |
+| OP-25 | **DAG files only wire tasks.** SQL lives in a `queries.py` module; step logic lives in the `include/cbb/` package. | Code review. |
+| OP-26 | **Work outside Snowflake is logged explicitly.** `QUERY_HISTORY` only sees Snowflake queries, so CBBD and NCAA.com calls go to `ops.api_call_log` (OP-01), and PyIceberg writes report table, snapshot id and rows written in the task summary. Each of these records carries the same `dag` / `task` / `ds` / `run` fields as the query tag, so one run can be joined across all three sources. | A run's tag joins `QUERY_HISTORY`, `ops.api_call_log` and `ops.pipeline_run_log`. |
+| OP-27 | **Commit the observability queries** in `sql/observability.sql`: per run and task (queries, failures, seconds) and every query one task ran, adapted from the reference, plus the cross-source join from OP-26. The README states the known limits: `INFORMATION_SCHEMA.QUERY_HISTORY` covers 7 days and at most 10,000 queries; filter with `WHERE start_time > …` rather than `END_TIME_RANGE_START`; credits are not visible to `ALL_USERS_ROLE`. | File committed; README section present. |
 
 ## 9. Non-functional requirements
 
 | Id | Requirement |
 |---|---|
 | NFR-01 | **Secrets:** API keys, PAT, AWS keys and the Claude key live in `.env` (git-ignored) or the runner's secret store. Never in code, DAG config, Snowflake tables or logs. A pre-commit secret scan runs on every commit. |
-| NFR-02 | **Reproducibility:** pin Python and package versions (`requirements.txt` with exact pins; the PyIceberg pin follows the class repo). Astro's Dockerfile is the runtime. README lists every env var. |
+| NFR-02 | **Reproducibility:** pin Python and package versions (`requirements.txt` with exact pins; the PyIceberg pin follows the class repo). Airflow runs under the Astro CLI in standalone mode, not Docker; the README gives the exact standalone setup and start steps a grader can follow, and lists every env var. |
 | NFR-03 | **Real data only.** No synthetic rows in RAW or marts. Test fixtures are frozen real samples, stored under `tests/fixtures/` and labelled as fixtures. |
 | NFR-04 | **Time:** every stored timestamp is UTC and named `*_utc`. |
 | NFR-05 | **Tests:** `pytest` for Python (rules, polling tiers, budget guard, retries); dbt tests and unit tests for SQL. CI-style command: `pytest && dbt build`. |
