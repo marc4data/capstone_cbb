@@ -1,4 +1,4 @@
-"""The API budget guard (OP-02, OP-03). CBBD Tier 3: 70,000 calls a month, shared with football."""
+"""The API budget guard (OP-02, OP-03). CBBD Tier 3: 75,000 calls a month, shared with football."""
 from __future__ import annotations
 
 

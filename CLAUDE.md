@@ -145,16 +145,19 @@ streamlit run app/streamlit_app.py
 | **Id shape** | `cbb-<session>-R-###`; short form `R-###`. Cowork assigns numbers; sessions never mint their own. |
 | **Repo root** | `/Users/marcalexander/automagical/bootcamp_ai_engr/capstone_cbb` (Cowork reaches it through the device bridge) |
 | **Prompt availability** | A prompt is available only once committed (`git ls-files`), unless this contract later says otherwise. |
-| **Cowork → Code spelling** | Not yet observed working. Record it here once it has been. |
+| **Cowork → Code spelling** | `/anthropic-skills:project-round-close cbb-<session>-R-###` (Marc's stated form; confirm on first use) |
+| **Handoff cell format** | Both directions: line 1 is the command alone, nothing before or after it; line 2 is a commented one-liner naming the work, `# R-### — <what the round does>`. A Cowork → Code cell (`/anthropic-skills:project-round-close`) adds the start time and the estimated runtime to that comment line: `# R-### — <what the round does> · Start YYYY-MM-DD H:MM PM · est 60–120 min`. No other text in the cell. |
 
 **Every round reply in Claude Code ends, every time (including a round that stops or is blocked),
 with these three things in this order:**
 
 1. A hyperlink confirming the report file was written.
-2. The fenced handoff cell to paste into Cowork, with the full id, no slash and no prefix:
+2. The fenced handoff cell to paste into Cowork: the command alone on line 1 (full id, no slash, no prefix), then a
+   commented one-liner naming the work:
 
 ```
 project-round-close cbb-<session>-R-###
+# R-### — <one line: what the round did>
 ```
 
 3. The clock line, measured rather than estimated, local time, as the last line:

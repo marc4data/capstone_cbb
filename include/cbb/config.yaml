@@ -11,7 +11,7 @@ api:
     max_retry_after_s: 300             # a longer Retry-After than this raises instead of waiting
 
 budget:                                # CBBD Tier 3, shared with the football project (OP-01 to OP-03)
-  monthly_limit: 70000                 # hard stop for every caller
+  monthly_limit: 75000                 # hard stop for every caller; = monthlyLimit from GET /info (shared pool)
   backfill_ceiling: 55000              # OP-03: backfill stops when month-to-date calls would pass this
   live_monthly_cap: 15000              # OP-02
   live_step_down_at: 0.80              # OP-02: at 80% of the live cap the high tier steps down to low

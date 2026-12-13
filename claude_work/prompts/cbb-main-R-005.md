@@ -78,4 +78,5 @@ End the reply with the report link, the handoff cell below and the measured cloc
 
 ```
 project-round-close cbb-main-R-005
+# R-005 — Iceberg landing proven end to end; Snowflake read of malex_cbb
 ```
