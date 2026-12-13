@@ -82,7 +82,7 @@ streamlit run app/streamlit_app.py
 3. **Respect the API budget.** Every CBBD call goes through `include/cbb/api` so it is logged
    (`ops.api_call_log`) and checked against the budget guard (OP-01 to OP-03). No direct `requests`
    calls to CBBD anywhere else. Never run the full backfill without first measuring the call cost
-   (FR-07) and stating the projected total. The 70,000 monthly calls are shared with the football
+   (FR-07) and stating the projected total. The 75,000 monthly calls (per `GET /info`) are shared with the football
    project.
 4. **No full refresh by accident.** Incremental facts refuse `--full-refresh` unless
    `--vars '{allow_full_refresh: true}'` is passed (FR-38). Never pass it without being asked.

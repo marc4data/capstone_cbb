@@ -153,7 +153,7 @@ quarantining failure, and the reason is visible in the app.
 the raw data, a rerun showing the named failing test, the quarantined `game_id` and `rule_failed`, and
 the agent logging `skipped_data_quality`.
 
-## 7. API budget (CBBD Tier 3: 70,000 calls / month, shared with the football project)
+## 7. API budget (CBBD: 75,000 calls / month per `GET /info`, a pool shared with the football project; resets on the 1st, UTC)
 
 | Id | Requirement | Acceptance |
 |---|---|---|
