@@ -74,7 +74,7 @@ def test_dbt_project_agrees_with_config_yaml():
 
 def test_every_raw_dataset_is_a_dbt_source_and_game_level_ones_have_freshness():
     from cbb.iceberg import datasets
-    src = yaml.safe_load((DBT / "models" / "staging" / "_sources.yml").read_text())["sources"][0]
+    src = yaml.safe_load((DBT / "models" / "staging" / "cbbd" / "_cbbd__sources.yml").read_text())["sources"][0]
     tables = {t["name"]: t for t in src["tables"]}
     assert set(tables) == set(datasets.SPECS)
     for name in ("games", "games_media", "lines", "games_teams", "games_players", "plays_date"):

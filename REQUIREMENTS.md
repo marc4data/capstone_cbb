@@ -1,7 +1,7 @@
 # NCAA Men's Basketball Content Pipeline — Project Requirements
 
 **Owner:** Marc Alexander · **Course:** DataExpert.io Senior AI Analytics Engineering Boot Camp (capstone)
-**Version:** 1.1 draft (Astro standalone; Airflow logging standard §8.1) · **Date:** 2026-12-11 · **Deadline:** 2027-01-04 11:59 PM PT
+**Version:** 1.2 draft (Astro standalone; Airflow logging standard §8.1; DQ-02/03 aligned with the API, R-007) · **Date:** 2026-12-11 · **Deadline:** 2027-01-04 11:59 PM PT
 
 This document is the build specification for Claude Code. It supersedes the 2026-11-30 proposal where
 they differ, and folds in the instructor feedback of 2026-12-01. Requirement ids (`FR-`, `NFR-`, `DQ-`,
@@ -137,8 +137,8 @@ available at useful cadence, so live work is scores only.
 | Id | Test | Type | Behavior on failure |
 |---|---|---|---|
 | DQ-01 | `unique` + `not_null` on play, game, player, team keys | Key integrity | Quarantine |
-| DQ-02 | `relationships`: plays and stat lines to games; games to teams | Key integrity | Quarantine |
-| DQ-03 | `accepted_values`: game status (scheduled, in progress, final, postponed, canceled, forfeit); period (1, 2, OT, 2OT, 3OT+); game type (regular, conference tournament, postseason, exhibition) | Domain | Quarantine |
+| DQ-02 | `relationships`: plays and stat lines to games; games to teams, with at least one Division I team per game (the `teams` endpoint lists only Division I; R-007 found 1,152 games with a non-Division I opponent, flagged in `fct_game`) | Key integrity | Quarantine |
+| DQ-03 | `accepted_values`: game status as the API spells it (scheduled, in progress, final, postponed, cancelled, forfeit); period (1, 2, OT, 2OT, 3OT+); game kind (regular, tournament, postseason, exhibition). The API's `TRNMNT` covers early-season events as well as conference tournaments, so a separate "conference tournament" value cannot be derived (R-007 findings 3, 4) | Domain | Quarantine |
 | DQ-04 | Exhibitions and scrimmages excluded from leaders and standouts | Domain | Filtered, not failed |
 | DQ-05 | Player points sum equals team points, allowing a `TEAM` pseudo-player and a tolerance of 0; log the delta | Basketball rule | **Warn** and log the delta; quarantine only when the delta exceeds the tolerance and no `TEAM` line explains it |
 | DQ-06 | Final scores and minutes within plausible ranges (configurable) | Basketball rule | Quarantine |
@@ -237,5 +237,5 @@ reported as a finding.
 | D2 | Has any backfill already landed in native Snowflake tables? If so, migrate or re-land into Iceberg | Re-land into Iceberg | 1 |
 | D3 | Number of historical seasons | As many as needed to exceed 1M plays with margin, capped by OP-03 | 1 |
 | D4 | `HIGH_THRESHOLD` and tier intervals | 10 games; 2 min / 10 min | 4 |
-| D5 | MCP server for the agent's tools | Decide at the start of phase 6 | 6 |
+| D5 | MCP server for the agent's tools | **Decided 2026-12-14 (Marc): yes, the agent's tools are an MCP server** | 6 |
 | D6 | Alert destination (Slack webhook or other) | Slack incoming webhook | 4 |

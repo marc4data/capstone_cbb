@@ -3,4 +3,4 @@
 select team_id, season, school, conference_id, conference,
        lag(conference) over (partition by team_id order by season) as previous_conference,
        conference is distinct from lag(conference) over (partition by team_id order by season) and lag(conference) over (partition by team_id order by season) is not null as changed_conference
-from {{ ref('stg_teams') }}
+from {{ ref('stg_cbbd__teams') }}

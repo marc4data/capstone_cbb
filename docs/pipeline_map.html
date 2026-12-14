@@ -291,7 +291,7 @@ add('sf_ops', 'ops schema', OPS, 'sf', 'raw', 'built', 'Snowflake tables', 'api_
 add('sf_live', 'live scoreboard tables', 'RAW.LIVE_SCOREBOARD_SNAPSHOTS · LIVE_GAME_STATE', 'sf', 'raw', 'planned', 'Snowflake tables', 'Append every poll; MERGE the current state.', {reqs: ['FR-12', 'FR-14']});
 add('sf_agent', 'post queue + action log', OPS + '.post_queue · agent_action_log', 'sf', 'act', 'planned', 'Snowflake tables', "The agent's action and its evidence.", {views: [12, 13], reqs: ['AG-05', 'AG-06']});
 // ---- dbt
-add('stg', 'staging stg_*', 'dbt/models/staging', 'dbt', 'int', 'planned', 'dbt models', 'Cast, standardize ids, one row per natural key.', {reads: ['sf_raw'], logs: [4, 11], reqs: ['R-007', 'FR-30', 'FR-31']});
+add('stg', 'staging stg_cbbd__*', 'dbt/models/staging/cbbd', 'dbt', 'int', 'planned', 'dbt models', 'Cast, standardize ids, one row per natural key.', {reads: ['sf_raw'], logs: [4, 11], reqs: ['R-007', 'FR-30', 'FR-31']});
 add('snap', 'snapshots dim_team · dim_player', 'dbt/snapshots', 'dbt', 'int', 'planned', 'dbt snapshots', 'SCD2 history of names, conferences, positions.', {reads: ['stg'], logs: [11], reqs: ['FR-33']});
 add('fct', 'fct_plays · fct_player_game · fct_team_game', 'dbt/models/marts', 'dbt', 'fct', 'planned', 'dbt models', 'Incremental merge, clustered; FR-40 count lives on fct_plays.', {reads: ['stg'], logs: [4, 11], reqs: ['FR-34', 'FR-35', 'FR-40']});
 add('dq', 'tests + quarantine', 'dbt/tests, store_failures', 'dbt', 'fct', 'planned', 'dbt tests', 'DQ-01 to DQ-09; mart_validated_games excludes failing games.', {reads: ['fct'], logs: [10, 11], reqs: ['DQ-01 to DQ-09']});

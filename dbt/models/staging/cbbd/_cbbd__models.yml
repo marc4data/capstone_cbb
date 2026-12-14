@@ -1,7 +1,7 @@
 version: 2
 
 models:
-  - name: stg_games
+  - name: stg_cbbd__games
     description: One row per game (latest load). UTC tip-off, game-local time from one macro (FR-32).
     columns:
       - name: game_id
@@ -21,7 +21,7 @@ models:
         data_tests: [not_null]
       - name: away_team_id
         data_tests: [not_null]
-  - name: stg_team_game
+  - name: stg_cbbd__team_games
     description: One row per game per team; teamStats and opponentStats flattened (opp_ prefix).
     data_tests:
       - unique_combination: {arguments: {columns: [game_id, team_id]}}
@@ -29,10 +29,10 @@ models:
       - name: game_id
         data_tests:
           - not_null
-          - relationships: {arguments: {to: ref('stg_games'), field: game_id}}
+          - relationships: {arguments: {to: ref('stg_cbbd__games'), field: game_id}}
       - name: team_id
         data_tests: [not_null]
-  - name: stg_player_game
+  - name: stg_cbbd__player_games
     description: One row per player per game (the box score's players list, flattened).
     data_tests:
       - unique_combination: {arguments: {columns: [game_id, team_id, athlete_id]}}
@@ -40,10 +40,10 @@ models:
       - name: game_id
         data_tests:
           - not_null
-          - relationships: {arguments: {to: ref('stg_games'), field: game_id}}
+          - relationships: {arguments: {to: ref('stg_cbbd__games'), field: game_id}}
       - name: athlete_id
         data_tests: [not_null]
-  - name: stg_plays
+  - name: stg_cbbd__plays
     description: One row per play (CBBD play id). period_label is 1, 2, OT, 2OT or 3OT+.
     columns:
       - name: play_id
@@ -51,39 +51,39 @@ models:
       - name: game_id
         data_tests:
           - not_null
-          - relationships: {arguments: {to: ref('stg_games'), field: game_id}}
+          - relationships: {arguments: {to: ref('stg_cbbd__games'), field: game_id}}
       - name: period_label
         data_tests:
           - accepted_values: {arguments: {values: ['1', '2', 'OT', '2OT', '3OT+']}}
-  - name: stg_lines
+  - name: stg_cbbd__lines
     data_tests:
       - unique_combination: {arguments: {columns: [game_id, provider]}}
     columns:
       - name: game_id
         data_tests:
-          - relationships: {arguments: {to: ref('stg_games'), field: game_id}}
-  - name: stg_broadcasts
+          - relationships: {arguments: {to: ref('stg_cbbd__games'), field: game_id}}
+  - name: stg_cbbd__broadcasts
     columns:
       - name: game_id
         data_tests:
-          - relationships: {arguments: {to: ref('stg_games'), field: game_id}}
-  - name: stg_teams
+          - relationships: {arguments: {to: ref('stg_cbbd__games'), field: game_id}}
+  - name: stg_cbbd__teams
     data_tests:
       - unique_combination: {arguments: {columns: [team_id, season]}}
-  - name: stg_rankings
+  - name: stg_cbbd__rankings
     data_tests:
       - unique_combination: {arguments: {columns: [season, week, poll_type, team_id]}}
-  - name: stg_player_season
+  - name: stg_cbbd__player_seasons
     data_tests:
       - unique_combination: {arguments: {columns: [season, team_id, athlete_id]}}
-  - name: stg_ratings_adjusted
+  - name: stg_cbbd__adjusted_ratings
     data_tests:
       - unique_combination: {arguments: {columns: [season, team_id]}}
-  - name: stg_conferences
+  - name: stg_cbbd__conferences
     columns:
       - name: conference_id
         data_tests: [unique, not_null]
-  - name: stg_play_types
+  - name: stg_cbbd__play_types
     columns:
       - name: play_type_id
         data_tests: [unique, not_null]

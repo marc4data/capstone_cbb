@@ -6,5 +6,5 @@
 select season, team_id, athlete_id, player_name, position, team, conference,
        games, starts, minutes, points, assists, steals, blocks, turnovers, fouls, rebounds, fgm, fga, fg3m, fg3a, ftm, fta,
        usage, offensive_rating, defensive_rating, net_rating, effective_fg_pct, true_shooting_pct
-from {{ ref('stg_player_season') }}
+from {{ ref('stg_cbbd__player_seasons') }}
 {% endsnapshot %}

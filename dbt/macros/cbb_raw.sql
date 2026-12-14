@@ -4,7 +4,7 @@
     {%- if name in var('scratch_tables', []) -%}
         {{ target.database }}.{{ env_var('DBT_SCHEMA_SCRATCH') }}."raw_{{ name }}"
     {%- else -%}
-        {{ source('raw', name) }}
+        {{ source('cbbd', name) }}
     {%- endif -%}
 {%- endmacro %}
 

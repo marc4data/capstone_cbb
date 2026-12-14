@@ -3,7 +3,7 @@ version: 2
 # The 13 raw Iceberg tables Snowflake reads through the catalog-linked database (R-005, R-006). Snowflake creates them;
 # PyIceberg writes them. Names are lower case inside the linked database, so schema and identifier are quoted.
 sources:
-  - name: raw
+  - name: cbbd
     database: "{{ env_var('GLUE_ICEBERG_DATABASE') }}"
     schema: "{{ env_var('GLUE_ICEBERG_NAMESPACE') }}"
     quoting:

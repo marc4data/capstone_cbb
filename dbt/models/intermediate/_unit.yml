@@ -3,14 +3,14 @@ version: 2
 unit_tests:
   - name: box_score_delta_exact_unexplained_and_explained_by_team_line
     description: DQ-05 / DQ-09. Delta 0 passes; a 2-point delta stays in both columns; a TEAM pseudo-player line clears delta_incl_team but not delta_excl_team.
-    model: int_box_score_delta
+    model: int_box_score_deltas
     given:
-      - input: ref('stg_team_game')
+      - input: ref('stg_cbbd__team_games')
         rows:
           - {game_id: 1, team_id: 10, game_date: '2026-12-01', points: 70}
           - {game_id: 2, team_id: 20, game_date: '2026-12-01', points: 72}
           - {game_id: 3, team_id: 30, game_date: '2026-12-01', points: 80}
-      - input: ref('stg_player_game')
+      - input: ref('stg_cbbd__player_games')
         rows:
           - {game_id: 1, team_id: 10, athlete_id: 100, player_name: A, points: 40}
           - {game_id: 1, team_id: 10, athlete_id: 101, player_name: B, points: 30}
@@ -25,7 +25,7 @@ unit_tests:
         - {game_id: 3, team_id: 30, team_points: 80, player_points: 75, team_line_points: 5, delta_excl_team: 5, delta_incl_team: 0}
   - name: points_z_uses_only_earlier_games_and_needs_three_of_them
     description: AG-02 / DQ-09. Games of 8, 12, 10 then 16 points; the 16 is 3 standard deviations over the earlier mean of 10 (sd 2). The first three have too few earlier games for a z-score.
-    model: int_player_game_z
+    model: int_player_games_z_scored
     given:
       - input: ref('fct_player_game')
         rows:
