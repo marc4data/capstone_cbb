@@ -310,3 +310,83 @@ def test_audit_all_drops_every_branch_when_one_audit_fails(tmp_path):
     for d, s in staged.items():                                # nothing published, every branch dropped
         t = cat.load_table(s["target"])
         assert wap._head(t) == s["base_id"] and wap._head(t, s["branch"]) is None
+
+
+# ---- Snowflake refresh after publish (FR-01) -------------------------------------------------------------
+def _two_staged(tmp_path):
+    from pyiceberg.catalog.sql import SqlCatalog
+    from cbb.iceberg import wap
+    cat = SqlCatalog("t", uri=f"sqlite:///{tmp_path}/c.db", warehouse=f"file://{tmp_path}/wh")
+    cat.create_namespace("cbb")
+    env = lambda n: {"_loaded_at_utc": "2026-12-11T10:00:00+00:00", "_run_id": "r", "_tag": "", "_source_endpoint": "e", "_request_params": "{}", "_unit": "u", "record": {"i": n}}
+    return cat, {"a": wap.stage(cat, "cbb.a", "2026-12-10", "r1", [env(1)]), "b": wap.stage(cat, "cbb.b", "2026-12-10", "r1", [env(1), env(2)])}
+
+
+def test_publish_all_refreshes_every_table_after_main_moved(tmp_path):
+    from cbb.daily import publish
+    from cbb.iceberg import wap
+    cat, staged = _two_staged(tmp_path)
+    seen = []
+
+    def refresh(target):                                        # by now main must already point at the audited snapshot
+        t = cat.load_table(target)
+        seen.append((target, wap._head(t) == next(s["snapshot_id"] for s in staged.values() if s["target"] == target)))
+    publish.publish_all(cat, staged, refresh)
+    assert sorted(seen) == [("cbb.a", True), ("cbb.b", True)]
+
+
+def test_publish_all_fails_loudly_when_the_refresh_fails(tmp_path):
+    from cbb.daily import publish
+    cat, staged = _two_staged(tmp_path)
+
+    def refresh(target):
+        raise RuntimeError("snowflake is down")
+    with pytest.raises(RuntimeError, match="published to main but the Snowflake refresh failed.*snowflake is down"):
+        publish.publish_all(cat, staged, refresh)
+    publish.publish_all(cat, staged, lambda t: None)            # a rerun is safe once Snowflake is back
+
+
+def test_refresh_sql_and_names():
+    from cbb import queries
+    assert queries.refresh_iceberg("day1_glue", "malex_cbb", "raw_games") == 'alter iceberg table DAY1_GLUE."malex_cbb"."raw_games" refresh'
+    for bad in ('x"; drop table y; --', "Upper", "a b", ""):
+        with pytest.raises(ValueError):
+            queries.iceberg_fqn("db", bad, "t")
+        with pytest.raises(ValueError):
+            queries.iceberg_fqn("db", "ns", bad)
+
+
+def test_raw_table_ddl_comes_from_the_pyiceberg_schema():
+    from cbb.iceberg import ddl, wap
+    sql = ddl.create_statement("DAY1_GLUE", "malex_cbb", "raw_games")
+    for f in wap.SCHEMA.fields:
+        assert f'"{f.name}"' in sql
+    assert '"ds" DATE NOT NULL' in sql and '"_tag" STRING,' in sql and "TIMESTAMP_NTZ(6) NOT NULL" in sql
+    assert sql.endswith('partition by ("ds")') and sql.startswith("create iceberg table if not exists")
+
+
+def test_refresh_session_backends(monkeypatch):
+    from cbb import runtime
+    with runtime.refresh_session(dag="d", task="t", ds="2026-12-11", run="r", backend="local") as r:
+        assert r is None
+    with pytest.raises(ValueError):
+        with runtime.refresh_session(dag="d", task="t", ds="2026-12-11", run="r", backend="nope"):
+            pass
+    statements = []
+
+    class Cur:
+        def execute(self, sql): statements.append(sql)
+
+    class Conn:
+        def cursor(self): return Cur()
+
+    from contextlib import contextmanager
+
+    @contextmanager
+    def connect():
+        yield Conn()
+    with runtime.refresh_session(dag="d", task="t", ds="2026-12-11", run="r", backend="snowflake",
+                                 env={"GLUE_ICEBERG_DATABASE": "DAY1_GLUE"}, connect=connect) as refresh:
+        refresh("malex_cbb.raw_games")
+    assert statements[0].startswith("ALTER SESSION SET QUERY_TAG")               # tagged before anything else (OP-20)
+    assert statements[1] == 'alter iceberg table DAY1_GLUE."malex_cbb"."raw_games" refresh'

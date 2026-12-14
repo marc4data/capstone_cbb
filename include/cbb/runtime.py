@@ -81,3 +81,30 @@ def iceberg_target(dataset: str, env=None) -> str:
     env = env if env is not None else os.environ
     from cbb.iceberg.wap import table_name
     return table_name(require_env("GLUE_ICEBERG_NAMESPACE", env).lower(), env.get("GLUE_TABLE_PREFIX", "raw_"), dataset)
+
+
+def refresher(conn, env=None):
+    """fn(target) that refreshes one Iceberg table in the Glue-linked Snowflake database. `target` is `namespace.table`."""
+    from cbb import queries
+    env = env if env is not None else os.environ
+    db = require_env("GLUE_ICEBERG_DATABASE", env)
+
+    def refresh(target: str):
+        namespace, table = target.split(".", 1)
+        conn.cursor().execute(queries.refresh_iceberg(db, namespace, table))
+    return refresh
+
+
+@contextmanager
+def refresh_session(*, dag: str, task: str, ds: str, run: str, backend: str | None = None, env=None, connect=None):
+    """Yields the refresh function for the publish task (tagged connection, OP-20), or None for the local backend."""
+    env = env if env is not None else os.environ
+    backend = backend or env.get("CBB_BACKEND", "snowflake")
+    if backend == "local":
+        yield None
+        return
+    if backend != "snowflake":
+        raise ValueError(f"CBB_BACKEND must be 'snowflake' or 'local', got {backend!r}")
+    from cbb.snowflake_conn import connect as sf_connect
+    with tagged_connection(connect or sf_connect, dag=dag, task=task, ds=ds, run=run) as conn:
+        yield refresher(conn, env)

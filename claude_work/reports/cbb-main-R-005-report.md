@@ -88,3 +88,25 @@ Files: `explore/raw/plays_date/*.jsonl.gz`, 334 files, 2024-11-04 to 2027-03-08.
 ## API calls this round (from `ops.api_call_log`, run ids `...07:44:11` and `...07:46:18`)
 
 20 CBBD calls (10 per run) + 1 `GET /info` (free). Pool after: 5,889 used of 75,000.
+
+## Addendum: Snowflake read resolved (same round, after Marc's follow-ups)
+
+Tests, each on a throwaway table that was dropped afterwards:
+
+| Test | Result |
+|---|---|
+| Table created from Snowflake (`create iceberg table`) | Appears in Glue at once; PyIceberg reads it and appends to it |
+| PyIceberg append to that table | Snowflake shows it only after `alter iceberg table ... refresh` (not within 60 s) |
+| Table created by PyIceberg, in `malex_cbb` or in `malex` | Never visible in Snowflake (6 minutes polled); `alter ... if exists ... refresh` is a no-op; registering with `CATALOG_TABLE_NAME` fails: "Column definitions are required ... in a Catalog-Linked Database" |
+| WAP on a Snowflake-created table | Staged branch invisible to Snowflake (count 0); after publish + refresh 5 rows; an unpublished second branch leaves it at 5; rerunning the date with 7 rows replaces the partition (7) |
+
+Change made (D1 resolved: dedicated namespace `malex_cbb` kept): `setup_snowflake.py` creates the seven raw tables from `wap.SCHEMA`
+(`include/cbb/iceberg/ddl.py`); `publish_all` refreshes each table after `main` moves and fails the task if a refresh fails;
+`wap_publish` runs it on a tagged connection (OP-20). The seven PyIceberg-created tables were dropped from Glue and recreated from Snowflake.
+5 new tests (72 pass); 6 staged breaks, all red.
+
+**FR-01 acceptance** (`airflow dags test cbb_daily 2026-12-10`, success; PyIceberg count on `main` vs `select count(*)` in Snowflake):
+raw_games 143/143, raw_games_media 143/143, raw_games_players 284/284, raw_games_teams 284/284, raw_lines 143/143,
+raw_plays_date 89,905/89,905, raw_rankings 483/483. No audit branches left; one run-log row. API calls: 10 more (30 total this round).
+
+Finding 1 above stands (Iceberg audit has no duplicate-key check). The instructor message is no longer needed for the visibility problem.

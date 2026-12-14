@@ -13,6 +13,22 @@ def ident(name: str) -> str:
     return name.upper()
 
 
+_LOWER = re.compile(r"^[a-z_][a-z0-9_]*$")
+
+
+def iceberg_fqn(database: str, namespace: str, table: str) -> str:
+    """DATABASE."namespace"."table" for a table in the Glue-linked database. Glue names are lower case and must be quoted."""
+    for part in (namespace, table):
+        if not isinstance(part, str) or not _LOWER.match(part):
+            raise ValueError(f"Not a valid Glue name (lower case letters, digits, underscore): {part!r}")
+    return f'{ident(database)}."{namespace}"."{table}"'
+
+
+def refresh_iceberg(database: str, namespace: str, table: str) -> str:
+    """Make Snowflake read the table's newest `main` snapshot (written by PyIceberg, so Snowflake does not see it on its own)."""
+    return f"alter iceberg table {iceberg_fqn(database, namespace, table)} refresh"
+
+
 def setup_statements(database: str, ops_schema: str, raw_schema: str) -> list[str]:
     db, ops, raw = ident(database), ident(ops_schema), ident(raw_schema)
     return [

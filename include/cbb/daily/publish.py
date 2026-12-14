@@ -28,6 +28,18 @@ def audit_all(catalog, staged: dict) -> dict:
     return results
 
 
-def publish_all(catalog, staged: dict) -> dict:
+def publish_all(catalog, staged: dict, refresh=None) -> dict:
+    """Move `main` for every table, then (if given) `refresh(target)` each one so Snowflake reads the new snapshot.
+
+    A failed refresh fails the task: `main` has moved but Snowflake would still show the old data. Rerunning is safe
+    (a published table returns `already`, and refresh is idempotent).
+    """
+    published = {d: wap.publish(catalog, s) for d, s in staged.items()}
+    if refresh:
+        for d, r in published.items():
+            try:
+                refresh(r["target"])
+            except Exception as err:
+                raise RuntimeError(f"{r['target']}: published to main but the Snowflake refresh failed: {err}") from err
     return {d: {"snapshot_id": r.get("main_snapshot_id", r["snapshot_id"]), "rows": r["rows"], "target": r["target"]}
-            for d, r in ((d, wap.publish(catalog, s)) for d, s in staged.items())}
+            for d, r in published.items()}

@@ -123,7 +123,8 @@ streamlit run app/streamlit_app.py
    is the finding: report it.
 4. Measurements say what was actually measured (which table or view, which command). Never carry a
    number forward from an earlier round without re-measuring it.
-5. The report is written to `claude_work/reports/<id>-report.md`.
+5. The report is written to `claude_work/reports/<id>-report.md`, and its last line is the same measured clock line as
+   the reply.
 
 ## Output formatting for Marc
 

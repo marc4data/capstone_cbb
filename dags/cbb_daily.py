@@ -29,7 +29,7 @@ Lands the run date (a UTC day) plus a look-back window (default 3 days, to catch
    rankings is refreshed for the season.
 3. **verify**: audits the landed batch (no null or duplicate keys, box scores present when games are).
 4. **publish**: write-audit-publish to Iceberg on Glue: stage each dataset on a private branch, audit the branches,
-   then move `main`. A failed audit leaves `main` unchanged.
+   then move `main` and refresh the tables in Snowflake. A failed audit leaves `main` unchanged.
 5. **record_run**: replaces this date's row in the run log. Runs only after publish succeeds.
 
 Every task is safe to rerun for the same `ds`: landing and the run log replace, never append. Every API call
@@ -119,7 +119,9 @@ def wap_publish(run_ds, staged, audited):
     """Promote the audited branches to main. Runs only after every audit passed."""
     from cbb import runtime
     from cbb.daily import publish
-    return publish.publish_all(runtime.make_catalog(), staged)
+    dag_id, task_id, run_id = _ctx()
+    with runtime.refresh_session(dag=dag_id, task=task_id, ds=run_ds, run=run_id) as refresh:
+        return publish.publish_all(runtime.make_catalog(), staged, refresh)
 
 
 @task

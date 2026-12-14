@@ -1,4 +1,4 @@
-"""One-time Snowflake setup: the ops and raw schemas and the ops tables. Only `create ... if not exists`.
+"""One-time Snowflake setup: the ops and raw schemas, the ops tables and the raw Iceberg tables. Only `create ... if not exists`.
 
   python scripts/setup_snowflake.py --dry-run   print the statements
   python scripts/setup_snowflake.py             run them
@@ -18,7 +18,16 @@ from cbb.snowflake_conn import connect  # noqa: E402
 ap = argparse.ArgumentParser()
 ap.add_argument("--dry-run", action="store_true")
 args = ap.parse_args()
+from cbb import runtime  # noqa: E402
+from cbb.config import load_config  # noqa: E402
+from cbb.daily import publish  # noqa: E402
+from cbb.iceberg import ddl  # noqa: E402
+
 stmts = queries.setup_statements(os.environ["SNOWFLAKE_DATABASE"], os.environ["SNOWFLAKE_SCHEMA_OPS"], os.environ["SNOWFLAKE_SCHEMA_RAW"])
+# The raw Iceberg tables are created from Snowflake (PyIceberg-created tables never show up there), in the Glue-linked database.
+for dataset in publish.datasets(load_config()["daily"]):
+    namespace, table = runtime.iceberg_target(dataset).split(".", 1)
+    stmts.append(ddl.create_statement(os.environ["GLUE_ICEBERG_DATABASE"], namespace, table))
 for s in stmts:
     print(" ".join(s.split())[:150] + (" ..." if len(" ".join(s.split())) > 150 else ""))
 if args.dry_run:

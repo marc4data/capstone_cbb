@@ -18,8 +18,8 @@ pytest -q
 cp .env.example .env                    # then fill it in; .env is git-ignored
 
 # 3. one-time cloud setup (each is idempotent: it only creates what is missing)
-python scripts/setup_snowflake.py       # ops schema and tables in Snowflake
-python scripts/setup_glue.py            # the Glue namespace for the Iceberg tables
+python scripts/setup_glue.py            # the Glue namespace for the Iceberg tables (run first)
+python scripts/setup_snowflake.py       # ops schema and tables, and the raw Iceberg tables, created from Snowflake
 
 # 4. start Airflow (see below), then unpause cbb_daily in the UI at http://localhost:8081
 ```
@@ -67,6 +67,8 @@ AIRFLOW_HOME=/tmp/cbb_af AIRFLOW__CORE__LOAD_EXAMPLES=False AIRFLOW__CORE__DAGS_
 **Where the data and the evidence go**
 
 - Raw files land under `data/landing/` (git-ignored) and are then written to Iceberg tables in Glue (`<namespace>.raw_<dataset>`).
+  **Snowflake creates those tables** (`setup_snowflake.py`); PyIceberg writes them with write-audit-publish and the publish task then
+  runs `alter iceberg table ... refresh`. Tables created by PyIceberg alone never show up in the Glue-linked Snowflake database.
 - Every CBBD call is a row in `<ops schema>.api_call_log`; every run is a row in `<ops schema>.pipeline_run_log`.
   Every Snowflake session, API call and run record carries the same tag `{dag, task, ds, run}`, so one run can be followed
   across all three. The queries are in [sql/observability.sql](sql/observability.sql).
