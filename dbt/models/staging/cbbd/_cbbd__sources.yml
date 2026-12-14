@@ -57,20 +57,33 @@ sources:
             error_after: {count: 54, period: hour}
       - name: rankings
         identifier: "{{ env_var('GLUE_TABLE_PREFIX', 'raw_') }}rankings"
+        # DQ-07: warn after 30 h, error after 54 h without a load
         config:
-          freshness: null
+          freshness:
+            warn_after: {count: 30, period: hour}
+            error_after: {count: 54, period: hour}
       - name: teams
         identifier: "{{ env_var('GLUE_TABLE_PREFIX', 'raw_') }}teams"
+        # DQ-07: warn after 30 h, error after 54 h without a load
         config:
-          freshness: null
+          freshness:
+            warn_after: {count: 30, period: hour}
+            error_after: {count: 54, period: hour}
       - name: stats_player_season
         identifier: "{{ env_var('GLUE_TABLE_PREFIX', 'raw_') }}stats_player_season"
+        # DQ-07: warn after 30 h, error after 54 h without a load
         config:
-          freshness: null
+          freshness:
+            warn_after: {count: 30, period: hour}
+            error_after: {count: 54, period: hour}
       - name: ratings_adjusted
         identifier: "{{ env_var('GLUE_TABLE_PREFIX', 'raw_') }}ratings_adjusted"
+        # DQ-07: warn after 30 h, error after 54 h without a load
         config:
-          freshness: null
+          freshness:
+            warn_after: {count: 30, period: hour}
+            error_after: {count: 54, period: hour}
+      # No freshness on the three reference tables below: loaded once, not part of the daily run (R-038).
       - name: conferences
         identifier: "{{ env_var('GLUE_TABLE_PREFIX', 'raw_') }}conferences"
         config:

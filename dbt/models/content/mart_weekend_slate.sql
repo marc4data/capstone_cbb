@@ -8,7 +8,7 @@ wk as (
 )
 select row_number() over (order by u.matchup_score desc, u.game_id) as slate_rank, w.first_day as slate_from, w.last_day as slate_to,
        u.game_id, u.game_date_local, u.tipoff_local, u.home_team, u.away_team, u.home_ap_rank, u.away_ap_rank,
-       u.home_coaches_rank, u.away_coaches_rank, u.consensus_spread, u.consensus_total, u.n_books, u.matchup_score,
+       u.home_coaches_rank, u.away_coaches_rank, u.consensus_spread, u.consensus_total, u.n_books, u.has_line, u.matchup_score,
        u.tv, u.streaming, coalesce(u.tv, u.streaming) as where_to_watch
 from {{ ref('mart_upcoming_games') }} u, wk w
 where u.game_date_local between w.first_day and w.last_day and u.both_d1

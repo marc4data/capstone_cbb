@@ -75,11 +75,18 @@ def test_dbt_project_agrees_with_config_yaml():
     assert project["vars"]["z_min_prior_games"] == cfg["content"]["standout"]["min_prior_games"]
 
 
-def test_every_raw_dataset_is_a_dbt_source_and_game_level_ones_have_freshness():
+def test_every_raw_dataset_is_a_dbt_source_and_daily_ones_have_freshness():
     from cbb.iceberg import datasets
     src = yaml.safe_load((DBT / "models" / "staging" / "cbbd" / "_cbbd__sources.yml").read_text())["sources"][0]
     tables = {t["name"]: t for t in src["tables"]}
     assert set(tables) == set(datasets.SPECS)
-    for name in ("games", "games_media", "lines", "games_teams", "games_players", "plays_date"):
-        f = tables[name]["config"]["freshness"]
-        assert f["warn_after"]["count"] == 30 and f["error_after"]["count"] == 54      # DQ-07
+    cfg = load_config()["daily"]
+    daily = {d["dataset"] for kind in ("windowed", "per_date", "season_wide") for d in cfg[kind]}
+    assert len(daily) == 10
+    for name, table in tables.items():
+        f = table["config"]["freshness"]
+        if name in daily:                                  # R-038: everything the daily run loads (DQ-07)
+            assert f, f"{name} is loaded daily but has no freshness"
+            assert f["warn_after"]["count"] == 30 and f["error_after"]["count"] == 54
+        else:
+            assert f is None, f"{name} is not loaded daily, so freshness would only ever fail"

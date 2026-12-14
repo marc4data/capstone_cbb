@@ -6,7 +6,7 @@ models:
     data_tests:
       - unique_combination: {arguments: {columns: [season, poll_type, poll_date]}}
   - name: mart_upcoming_games
-    description: "Grain: one row per scheduled, validated, non-exhibition game in the next content.upcoming.days days (game_date_local). matchup_score = 100 * (0.5 * strength + 0.3 * closeness + 0.2 * ranked): how good the two teams are (net-rating percentile), how close the spread is, how many are ranked. Weights in config.yaml."
+    description: "Grain: one row per scheduled, validated, non-exhibition game in the next content.upcoming.days days (game_date_local). matchup_score = 100 * (0.5 * strength + 0.3 * closeness + 0.2 * ranked): how good the two teams are (net-rating percentile), how close the spread is, how many are ranked. With no spread yet (has_line false) closeness is left out and the other weights are rescaled. Weights in config.yaml."
     columns:
       - name: game_id
         data_tests:
@@ -26,9 +26,8 @@ models:
       - name: slate_rank
         data_tests: [unique, not_null]
   - name: mart_stat_leaders
-    description: "Grain: one row per category (points, rebounds, assists, threes made per game; true shooting) and leader_rank, current season to date."
+    description: "Grain: one row per category (points, rebounds, assists, threes made per game; true shooting) and player, current season to date. Tied values share a leader_rank."
     data_tests:
-      - unique_combination: {arguments: {columns: [category, leader_rank]}}
       - unique_combination: {arguments: {columns: [category, athlete_id]}}
     columns:
       - name: category
@@ -37,7 +36,7 @@ models:
       - name: athlete_id
         data_tests: [not_null]
   - name: mart_standout_games
-    description: "Grain: one row per candidate (candidate_id): a player game with points z-score >= content.standout.min_points_z against his own season average as of that game, or a team upset (the consensus underdog won), in the last window_days."
+    description: "Grain: one row per candidate (candidate_id): a player game with at least content.standout.min_points points and a points z-score >= min_points_z against the player's season average as of that game (the top max_player_games), or a team upset (the consensus underdog won), in the last window_days."
     columns:
       - name: candidate_id
         data_tests: [unique, not_null]
@@ -66,6 +65,35 @@ models:
       - unique_combination: {arguments: {columns: [game_id, team_id]}}
 
 unit_tests:
+  - name: matchup_score_does_not_punish_a_game_with_no_line
+    description: "R-039. The same two ranked teams twice, once with a pick'em line and once with none. Strength 0.5, ranked 1: with a line 100 * (0.25 + 0.3 + 0.2) = 75; without one 100 * (0.25 + 0.2) / 0.7 = 64.3, not 45."
+    model: mart_upcoming_games
+    overrides:
+      vars: {as_of_date: '2026-12-14'}
+    given:
+      - input: ref('mart_validated_games')
+        rows:
+          - {game_id: 1, season: 2027, status: final, game_kind: regular, game_date_local: '2026-12-01', home_team_id: 1, away_team_id: 2}
+          - {game_id: 2, season: 2027, status: scheduled, game_kind: regular, game_date_local: '2026-12-15', home_team_id: 1, away_team_id: 2, consensus_spread: 0, n_books: 1}
+          - {game_id: 3, season: 2027, status: scheduled, game_kind: regular, game_date_local: '2026-12-16', home_team_id: 1, away_team_id: 2, consensus_spread: null, n_books: 0}
+      - input: ref('stg_cbbd__adjusted_ratings')
+        rows:
+          - {team_id: 1, season: 2027, net_rating: 20, net_rank: 1}
+          - {team_id: 2, season: 2027, net_rating: 20, net_rank: 1}
+          - {team_id: 3, season: 2027, net_rating: 0, net_rank: 3}
+      - input: ref('stg_cbbd__rankings')
+        rows:
+          - {season: 2027, poll_type: AP Top 25, poll_date_utc: '2026-12-07 00:00:00', team_id: 1, rank: 1}
+          - {season: 2027, poll_type: AP Top 25, poll_date_utc: '2026-12-07 00:00:00', team_id: 2, rank: 2}
+      - input: ref('dim_ranking_calendar')
+        rows:
+          - {season: 2027, poll_type: AP Top 25, poll_date: '2026-12-07'}
+      - input: ref('stg_cbbd__broadcasts')
+        rows: []
+    expect:
+      rows:
+        - {game_id: 2, has_line: true, matchup_score: 75.0}
+        - {game_id: 3, has_line: false, matchup_score: 64.3}
   - name: ranking_moves_across_a_holiday_gap_entered_dropped_and_moved
     description: FR-37. Polls published 2025-12-22 and, after the holiday, 2026-01-05 (14 days). A team up two places, one that entered, one that dropped out.
     model: int_ranking_moves

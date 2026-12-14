@@ -23,8 +23,8 @@ unit_tests:
         - {game_id: 1, team_id: 10, team_points: 70, player_points: 70, team_line_points: null, delta_excl_team: 0, delta_incl_team: 0}
         - {game_id: 2, team_id: 20, team_points: 72, player_points: 70, team_line_points: null, delta_excl_team: 2, delta_incl_team: 2}
         - {game_id: 3, team_id: 30, team_points: 80, player_points: 75, team_line_points: 5, delta_excl_team: 5, delta_incl_team: 0}
-  - name: points_z_uses_only_earlier_games_and_needs_three_of_them
-    description: AG-02 / DQ-09. Games of 8, 12, 10 then 16 points; the 16 is 3 standard deviations over the earlier mean of 10 (sd 2). The first three have too few earlier games for a z-score. Exhibitions and games against non-D1 opponents do not count.
+  - name: points_z_uses_only_earlier_games_and_needs_five_of_them
+    description: AG-02 / DQ-09. Games of 8, 12, 10, 8, 12 then 16 points; the 16 is 3 standard deviations over the earlier mean of 10 (sd 2). The first five have too few earlier games for a z-score. Exhibitions and games against non-D1 opponents do not count.
     model: int_player_games_z_scored
     given:
       - input: ref('mart_validated_player_games')
@@ -32,12 +32,16 @@ unit_tests:
           - {game_id: 1, team_id: 1, athlete_id: 7, season: 2027, game_date: '2026-11-01', points: 8, minutes: 20, game_kind: regular, opponent_is_d1: true}
           - {game_id: 2, team_id: 1, athlete_id: 7, season: 2027, game_date: '2026-11-04', points: 12, minutes: 20, game_kind: regular, opponent_is_d1: true}
           - {game_id: 3, team_id: 1, athlete_id: 7, season: 2027, game_date: '2026-11-08', points: 10, minutes: 20, game_kind: regular, opponent_is_d1: true}
-          - {game_id: 4, team_id: 1, athlete_id: 7, season: 2027, game_date: '2026-11-12', points: 16, minutes: 20, game_kind: regular, opponent_is_d1: true}
-          - {game_id: 5, team_id: 1, athlete_id: 8, season: 2027, game_date: '2026-11-12', points: 30, minutes: 20, game_kind: exhibition, opponent_is_d1: true}
-          - {game_id: 6, team_id: 1, athlete_id: 7, season: 2027, game_date: '2026-11-03', points: 40, minutes: 20, game_kind: regular, opponent_is_d1: false}
+          - {game_id: 4, team_id: 1, athlete_id: 7, season: 2027, game_date: '2026-11-12', points: 8, minutes: 20, game_kind: regular, opponent_is_d1: true}
+          - {game_id: 5, team_id: 1, athlete_id: 7, season: 2027, game_date: '2026-11-16', points: 12, minutes: 20, game_kind: regular, opponent_is_d1: true}
+          - {game_id: 6, team_id: 1, athlete_id: 7, season: 2027, game_date: '2026-11-20', points: 16, minutes: 20, game_kind: regular, opponent_is_d1: true}
+          - {game_id: 7, team_id: 1, athlete_id: 8, season: 2027, game_date: '2026-11-12', points: 30, minutes: 20, game_kind: exhibition, opponent_is_d1: true}
+          - {game_id: 8, team_id: 1, athlete_id: 7, season: 2027, game_date: '2026-11-03', points: 40, minutes: 20, game_kind: regular, opponent_is_d1: false}
     expect:
       rows:
-        - {game_id: 1, athlete_id: 7, prior_games: 0, prior_mean: null, prior_stddev: null, points_z: null}
-        - {game_id: 2, athlete_id: 7, prior_games: 1, prior_mean: 8, prior_stddev: null, points_z: null}
-        - {game_id: 3, athlete_id: 7, prior_games: 2, prior_mean: 10, prior_stddev: 2.8284271247461903, points_z: null}
-        - {game_id: 4, athlete_id: 7, prior_games: 3, prior_mean: 10, prior_stddev: 2, points_z: 3}
+        - {game_id: 1, athlete_id: 7, prior_games: 0, prior_mean: null, points_z: null}
+        - {game_id: 2, athlete_id: 7, prior_games: 1, prior_mean: 8, points_z: null}
+        - {game_id: 3, athlete_id: 7, prior_games: 2, prior_mean: 10, points_z: null}
+        - {game_id: 4, athlete_id: 7, prior_games: 3, prior_mean: 10, points_z: null}
+        - {game_id: 5, athlete_id: 7, prior_games: 4, prior_mean: 9.5, points_z: null}
+        - {game_id: 6, athlete_id: 7, prior_games: 5, prior_mean: 10, points_z: 3}

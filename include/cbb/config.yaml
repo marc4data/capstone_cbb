@@ -52,10 +52,12 @@ dq:                                    # quality gate (REQUIREMENTS.md section 6
 content:                              # R-030: the rules that pick what is worth posting (AG-02). dbt reads this block as var `content` (dbt_project.yml); a test keeps the two equal.
   include_non_d1: false                # R-031 default: games against a non-Division I opponent stay on the schedule and in totals, but not in stat leaders or standouts
   standout:
+    min_points: 20                     # R-035: a standout must also score at least this many
     min_points_z: 2.5                  # points in the game vs the player's season average AS OF that game, in standard deviations
     min_minutes: 20
-    min_prior_games: 3                 # earlier games needed for an average and spread (also dbt var z_min_prior_games)
+    min_prior_games: 5                 # earlier games needed for an average and spread (also dbt var z_min_prior_games)
     window_days: 7                     # player games and upsets from the last 7 days (game_tz dates)
+    max_player_games: 10               # R-035: at most this many player games in that window, highest z first (upsets are not capped)
   upset:
     min_spread: 3.0                    # the consensus favourite must have been favoured by at least this many points
   leaders:
@@ -68,10 +70,11 @@ content:                              # R-030: the rules that pick what is worth
     top_n: 10                          # Friday to Sunday (game_tz) of the coming weekend, best by matchup_score
   matchup_score:                       # 100 * (w_strength * strength + w_closeness * closeness + w_ranked * ranked), each part 0 to 1
     w_strength: 0.5                    # strength: the two teams' adjusted net ratings as percentiles among all teams this season, averaged
-    w_closeness: 0.3                   # closeness: 1 - |consensus spread| / spread_cap (0 with no line)
+    w_closeness: 0.3                   # closeness: 1 - |consensus spread| / spread_cap. With no line it is left out and the other two weights are rescaled to sum to 1 (R-039)
     w_ranked: 0.2                      # ranked: share of the two teams in the current AP or Coaches top 25
     spread_cap: 15
   polls: [AP Top 25, Coaches Poll]
+  max_poll_age_days: 9                 # R-038: in season, warn when the latest AP poll is older than this
 
 live:                                  # FR-10, FR-11 (decision D4: confirm at phase 4)
   high_threshold: 10

@@ -1,5 +1,5 @@
-{#- Two kinds of candidate from the last window_days (game_tz dates): `player_game` (points z-score against his own season average
-    as of that game) and `team_upset` (the consensus underdog won). Exhibitions never count; games against non-D1 opponents count
+{#- Two kinds of candidate from the last window_days (game_tz dates): `player_game` (enough points, and a points z-score against
+    the player's own season average as of that game; the top max_player_games by z) and `team_upset` (the consensus underdog won). Exhibitions never count; games against non-D1 opponents count
     only if content.include_non_d1 (R-031). One row per candidate_id. -#}
 {% set c = var('content') %}{% set s = c['standout'] %}
 with today as (select {{ as_of_date() }} as d),
@@ -12,8 +12,9 @@ players as (
     from {{ ref('int_player_games_z_scored') }} z
     join {{ ref('mart_validated_player_games') }} pg on pg.game_id = z.game_id and pg.team_id = z.team_id and pg.athlete_id = z.athlete_id
     join {{ ref('mart_validated_games') }} g on g.game_id = z.game_id, today
-    where z.points_z >= {{ s['min_points_z'] }} and z.minutes >= {{ s['min_minutes'] }} and z.prior_games >= {{ s['min_prior_games'] }}
+    where z.points >= {{ s['min_points'] }} and z.points_z >= {{ s['min_points_z'] }} and z.minutes >= {{ s['min_minutes'] }} and z.prior_games >= {{ s['min_prior_games'] }}
       and g.status = 'final' and g.game_date_local > dateadd(day, -{{ s['window_days'] }}, today.d) and g.game_date_local <= today.d
+    qualify row_number() over (order by z.points_z desc, z.points desc, z.game_id, z.athlete_id) <= {{ s['max_player_games'] }}
 ),
 upsets as (
     select 'team_upset' as candidate_type, 'u-' || g.game_id as candidate_id, g.game_id, g.game_date_local,

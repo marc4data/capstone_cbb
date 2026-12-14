@@ -1,6 +1,7 @@
 {#- Season-to-date per-game leaders (current season): points, rebounds, assists, three-pointers made, true shooting.
     A player needs games >= content.leaders.min_games_share of his team's games; true shooting also needs content.leaders.min_ts_attempts.
-    Exhibitions never count; games against non-D1 opponents count only if content.include_non_d1 (R-031). One row per category and rank. -#}
+    Exhibitions never count; games against non-D1 opponents count only if content.include_non_d1 (R-031). One row per category and player; tied values share a
+    leader_rank (R-040), so a category can hold more than top_n rows. -#}
 {% set c = var('content') %}{% set l = c['leaders'] %}
 with season as (select max(season) as s from {{ ref('mart_validated_games') }} where status = 'final'),
 lines as (
@@ -33,7 +34,7 @@ unpivoted as (
     union all select 'threes_made_per_game', *, fg3m from players
     union all select 'true_shooting_pct', *, true_shooting from players where ts_attempts >= {{ l['min_ts_attempts'] }}
 )
-select u.category, row_number() over (partition by u.category order by u.value desc, u.athlete_id) as leader_rank,
+select u.category, rank() over (partition by u.category order by u.value desc) as leader_rank,
        u.season, u.athlete_id, u.player_name, u.team_id, tm.school as team, u.games, u.team_games, round(u.value, 3) as value,
        u.last_game_date as as_of_game_date
 from unpivoted u
