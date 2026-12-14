@@ -1,7 +1,7 @@
 # NCAA Men's Basketball Content Pipeline — Project Requirements
 
 **Owner:** Marc Alexander · **Course:** DataExpert.io Senior AI Analytics Engineering Boot Camp (capstone)
-**Version:** 1.2 draft (Astro standalone; Airflow logging standard §8.1; DQ-02/03 aligned with the API, R-007) · **Date:** 2026-12-11 · **Deadline:** 2027-01-04 11:59 PM PT
+**Version:** 1.3 draft (Astro standalone; Airflow logging standard §8.1; DQ-02/03 aligned with the API, R-007; FR-30 naming convention, R-033) · **Date:** 2026-12-11 · **Deadline:** 2027-01-04 11:59 PM PT
 
 This document is the build specification for Claude Code. It supersedes the 2026-11-30 proposal where
 they differ, and folds in the instructor feedback of 2026-12-01. Requirement ids (`FR-`, `NFR-`, `DQ-`,
@@ -95,7 +95,7 @@ available at useful cadence, so live work is scores only.
 
 | Id | Requirement | Acceptance |
 |---|---|---|
-| FR-30 | Staging models MUST cast types, standardize keys and deduplicate to the latest `_loaded_at_utc` per natural key: `stg_games`, `stg_plays`, `stg_player_stats`, `stg_team_stats`, `stg_rankings`, `stg_news`, `stg_news_facts`, `stg_live_game_state`. | `dbt build` green. |
+| FR-30 | Staging models MUST cast types, standardize keys and deduplicate to the latest `_loaded_at_utc` per natural key, one per source table, named `stg_[source]__[entity]s` per dbt Labs' convention (source `cbbd` for CBBD, e.g. `stg_cbbd__games`, `stg_cbbd__plays`, `stg_cbbd__player_games`, `stg_cbbd__team_games`, `stg_cbbd__rankings`; later `stg_ncaa__news`, `stg_ncaa__news_facts` and the live game state). Intermediate models are `int_[entity]s_[verb]s`. | `dbt build` green. |
 | FR-31 | MUST use CBBD's stable ids (`team_id`, `player_id`, `game_id`, play id) as keys across seasons, never names. Document the handling of name changes, transfers, duplicate names and discontinued teams. | README "Keys" section; relationships tests pass. |
 | FR-32 | MUST normalize all times to UTC and also store `local_tz` and `tipoff_local`. "Weekend" and "Monday" logic uses US/Eastern game-local dates, stated in one macro. | Test with a game crossing midnight local time. |
 | FR-33 | `dim_team` and `dim_player` MUST be built from dbt snapshots (SCD type 2) so conference, name and position changes keep `valid_from` / `valid_to`. | Snapshot tables exist; a conference change across seasons resolves correctly. |

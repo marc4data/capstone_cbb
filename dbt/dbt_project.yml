@@ -18,6 +18,16 @@ vars:
   min_team_points: 20
   max_player_minutes: 70         # a 5-overtime game is 65 minutes
   z_min_prior_games: 3           # AG-02: a standout z-score needs at least this many earlier games
+  content:                       # R-030: equals content: in include/cbb/config.yaml (tests/test_dbt_run.py checks)
+    include_non_d1: false
+    standout: {min_points_z: 2.5, min_minutes: 20, min_prior_games: 3, window_days: 7}
+    upset: {min_spread: 3.0}
+    leaders: {top_n: 10, min_games_share: 0.6, min_ts_attempts: 100}
+    upcoming: {days: 7}
+    weekend_slate: {top_n: 10}
+    matchup_score: {w_strength: 0.5, w_closeness: 0.3, w_ranked: 0.2, spread_cap: 15}
+    polls: [AP Top 25, Coaches Poll]
+  as_of_date: null               # override for a dated run, e.g. --vars '{as_of_date: 2026-12-14}'; default is today in game_tz
   # DQ-03 accepted values
   game_statuses: [scheduled, in progress, final, postponed, canceled, cancelled, forfeit]
   exhibition_game_types: [EXH, EXHIBITION, SCRIMMAGE]

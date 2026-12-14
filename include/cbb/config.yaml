@@ -49,6 +49,30 @@ dbt:                                   # R-007: dbt runs inside cbb_daily (OP-10
 dq:                                    # quality gate (REQUIREMENTS.md section 6)
   max_quarantined_share_pct: 2.0       # more quarantined games than this share of all games fails the run: a bad load must not quietly pass
 
+content:                              # R-030: the rules that pick what is worth posting (AG-02). dbt reads this block as var `content` (dbt_project.yml); a test keeps the two equal.
+  include_non_d1: false                # R-031 default: games against a non-Division I opponent stay on the schedule and in totals, but not in stat leaders or standouts
+  standout:
+    min_points_z: 2.5                  # points in the game vs the player's season average AS OF that game, in standard deviations
+    min_minutes: 20
+    min_prior_games: 3                 # earlier games needed for an average and spread (also dbt var z_min_prior_games)
+    window_days: 7                     # player games and upsets from the last 7 days (game_tz dates)
+  upset:
+    min_spread: 3.0                    # the consensus favourite must have been favoured by at least this many points
+  leaders:
+    top_n: 10
+    min_games_share: 0.6               # games played / the team's games, season to date
+    min_ts_attempts: 100               # true shooting needs at least this many (FGA + 0.44 FTA) over the season
+  upcoming:
+    days: 7                            # the next 7 days by game_date_local, today included
+  weekend_slate:
+    top_n: 10                          # Friday to Sunday (game_tz) of the coming weekend, best by matchup_score
+  matchup_score:                       # 100 * (w_strength * strength + w_closeness * closeness + w_ranked * ranked), each part 0 to 1
+    w_strength: 0.5                    # strength: the two teams' adjusted net ratings as percentiles among all teams this season, averaged
+    w_closeness: 0.3                   # closeness: 1 - |consensus spread| / spread_cap (0 with no line)
+    w_ranked: 0.2                      # ranked: share of the two teams in the current AP or Coaches top 25
+    spread_cap: 15
+  polls: [AP Top 25, Coaches Poll]
+
 live:                                  # FR-10, FR-11 (decision D4: confirm at phase 4)
   high_threshold: 10
   window_before_tipoff_min: 30

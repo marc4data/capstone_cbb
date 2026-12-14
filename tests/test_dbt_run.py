@@ -70,6 +70,9 @@ def test_dbt_project_agrees_with_config_yaml():
     assert project["vars"]["game_tz"] == cfg["time"]["game_tz"]
     assert project["vars"]["lookback_days"] == cfg["daily"]["lookback_days"]
     assert project["vars"]["allow_full_refresh"] is False
+    # R-030: every content rule has one home, config.yaml; dbt reads the same values
+    assert project["vars"]["content"] == cfg["content"]
+    assert project["vars"]["z_min_prior_games"] == cfg["content"]["standout"]["min_prior_games"]
 
 
 def test_every_raw_dataset_is_a_dbt_source_and_game_level_ones_have_freshness():

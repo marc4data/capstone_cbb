@@ -1,0 +1,86 @@
+version: 2
+
+models:
+  - name: dim_ranking_calendar
+    description: "Grain: one row per published poll per provider per season (FR-37). ranking_week_start is the Monday of the poll's week; prev_poll_date and days_since_prev_poll expose holiday gaps."
+    data_tests:
+      - unique_combination: {arguments: {columns: [season, poll_type, poll_date]}}
+  - name: mart_upcoming_games
+    description: "Grain: one row per scheduled, validated, non-exhibition game in the next content.upcoming.days days (game_date_local). matchup_score = 100 * (0.5 * strength + 0.3 * closeness + 0.2 * ranked): how good the two teams are (net-rating percentile), how close the spread is, how many are ranked. Weights in config.yaml."
+    columns:
+      - name: game_id
+        data_tests:
+          - unique
+          - not_null
+          - relationships: {arguments: {to: ref('mart_validated_games'), field: game_id}}
+      - name: matchup_score
+        data_tests: [not_null]
+  - name: mart_weekend_slate
+    description: "Grain: one row per game in the top N of the coming Friday to Sunday (game_tz) by matchup_score; slate_rank is 1 to N."
+    columns:
+      - name: game_id
+        data_tests:
+          - unique
+          - not_null
+          - relationships: {arguments: {to: ref('mart_validated_games'), field: game_id}}
+      - name: slate_rank
+        data_tests: [unique, not_null]
+  - name: mart_stat_leaders
+    description: "Grain: one row per category (points, rebounds, assists, threes made per game; true shooting) and leader_rank, current season to date."
+    data_tests:
+      - unique_combination: {arguments: {columns: [category, leader_rank]}}
+      - unique_combination: {arguments: {columns: [category, athlete_id]}}
+    columns:
+      - name: category
+        data_tests:
+          - accepted_values: {arguments: {values: [points_per_game, rebounds_per_game, assists_per_game, threes_made_per_game, true_shooting_pct]}}
+      - name: athlete_id
+        data_tests: [not_null]
+  - name: mart_standout_games
+    description: "Grain: one row per candidate (candidate_id): a player game with points z-score >= content.standout.min_points_z against his own season average as of that game, or a team upset (the consensus underdog won), in the last window_days."
+    columns:
+      - name: candidate_id
+        data_tests: [unique, not_null]
+      - name: candidate_type
+        data_tests:
+          - accepted_values: {arguments: {values: [player_game, team_upset]}}
+      - name: game_id
+        data_tests:
+          - not_null
+          - relationships: {arguments: {to: ref('mart_validated_games'), field: game_id}}
+  - name: mart_ranking_movers
+    description: "Grain: one row per provider (AP, Coaches) and team in the latest poll or the poll before it: moved_up, moved_down, unchanged, entered, dropped_out. Carries poll_date, ranking_week_start and days_since_prev_poll (FR-37)."
+    data_tests:
+      - unique_combination: {arguments: {columns: [season, poll_type, team_id]}}
+    columns:
+      - name: move
+        data_tests:
+          - accepted_values: {arguments: {values: [moved_up, moved_down, unchanged, entered, dropped_out]}}
+  - name: mart_validated_player_games
+    description: "Grain: one row per player per validated game."
+    data_tests:
+      - unique_combination: {arguments: {columns: [game_id, team_id, athlete_id]}}
+  - name: mart_validated_team_games
+    description: "Grain: one row per team per validated game."
+    data_tests:
+      - unique_combination: {arguments: {columns: [game_id, team_id]}}
+
+unit_tests:
+  - name: ranking_moves_across_a_holiday_gap_entered_dropped_and_moved
+    description: FR-37. Polls published 2025-12-22 and, after the holiday, 2026-01-05 (14 days). A team up two places, one that entered, one that dropped out.
+    model: int_ranking_moves
+    given:
+      - input: ref('dim_ranking_calendar')
+        rows:
+          - {season: 2026, poll_type: AP Top 25, week: 9, poll_date: '2026-01-05', ranking_week_start: '2026-01-05', prev_poll_date: '2025-12-22', days_since_prev_poll: 14}
+      - input: ref('stg_cbbd__rankings')
+        rows:
+          - {season: 2026, poll_type: AP Top 25, poll_date_utc: '2025-12-22 00:00:00', team_id: 1, team: A, rank: 5, points: 100}
+          - {season: 2026, poll_type: AP Top 25, poll_date_utc: '2025-12-22 00:00:00', team_id: 3, team: C, rank: 25, points: 10}
+          - {season: 2026, poll_type: AP Top 25, poll_date_utc: '2026-01-05 00:00:00', team_id: 1, team: A, rank: 3, points: 120}
+          - {season: 2026, poll_type: AP Top 25, poll_date_utc: '2026-01-05 00:00:00', team_id: 2, team: B, rank: 25, points: 11}
+    expect:
+      rows:
+        - {team_id: 1, rank: 3, prev_rank: 5, places_gained: 2, move: moved_up, days_since_prev_poll: 14}
+        - {team_id: 2, rank: 25, prev_rank: null, places_gained: null, move: entered, days_since_prev_poll: 14}
+        - {team_id: 3, rank: null, prev_rank: 25, places_gained: null, move: dropped_out, days_since_prev_poll: 14}
