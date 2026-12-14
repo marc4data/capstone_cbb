@@ -111,7 +111,8 @@ project: `GET /info` reports it and consumes no calls. A daily run refuses to st
 ## Measured numbers (to be filled with real measurements)
 
 - FR-07 call cost of one season: _not measured yet_
-- FR-40 `fct_plays` count: _not measured yet_
+- FR-40 `fct_plays` (R-007, 2026-12-14): `select count(*), count(distinct play_id), min(game_date), max(game_date) from STUDENT_MALEX_CBB_MARTS.fct_plays` returned `4015494 | 4015494 | 2025-11-03 | 2026-12-14`.
+- FR-35 `SYSTEM$CLUSTERING_INFORMATION('...fct_plays', '(season, game_date)')`: `LINEAR(season, game_date)`, 11 partitions, average_overlaps 1.8182, average_depth 2.0909, no errors.
 - OP-14 runtime and credits: _not measured yet_
 
 ## Design decisions
@@ -127,3 +128,16 @@ the deferred MCP decision D5). Decided so far:_
 - **Bulk load units.** One dataset and season (games, box scores, rankings, season-level datasets), one calendar month of game dates for plays (a season of plays is about 3 million rows), or `all` for reference data. A checkpoint row in `ops.iceberg_load_checkpoint` records each finished unit; a rerun skips finished units (`python scripts/load_raw.py`, `--dry-run` shows the plan).
 - **API caps count rows.** games/teams and games/players stop at 3,000 and 1,000 rows (two per game), so windows split until nothing is cut off.
 - **Own Airflow instance** per project, standalone mode, own ports (above).
+
+## dbt (R-007)
+
+- **Run it** (from `.venv-dev`, `.env` loaded): `cd dbt && dbt build --exclude-resource-type test`, then `dbt test --exclude-resource-type unit_test`. `cbb_daily` runs the same three steps (`source freshness`, build, test) with the run tag as the Snowflake `query_tag`. Hand runs are tagged `dag=manual`.
+- **Schemas, one per layer, in `BOOTCAMP` (names in `.env` as `DBT_SCHEMA_*`, not in code):** `STUDENT_MALEX_CBB_STG` (staging views), `_SNAP` (snapshots), `_MARTS` (facts, dims, validated mart), `_QUARANTINE` (quarantine model and stored test failures). One per layer keeps grants and clean-up simple, and the `STUDENT_MALEX_CBB_` prefix keeps them apart from the other students in the shared database.
+- **Why tests run after the build.** dbt skips everything downstream of a model whose test fails. The validated mart must still be built, without the quarantined games, so `dbt build` excludes data tests and `dbt test` runs last. Quarantine is computed by `quarantine_games` from the same rule macros (`macros/dq_rules.sql`) that the tests use.
+- **What fails the daily task:** an error-level test (keys, relationships, accepted values), a failed model or unit test, a source freshness error, or more than `dq.max_quarantined_share_pct` (2%) of games quarantined. The box-score sum, plausible score/minutes and final-without-box-score tests are `warn`: they quarantine the game (see `quarantine_games`) but do not stop the run, because the real data already has 18 such games.
+- **Keys (FR-31).** Every key is a CBBD id (`game_id`, `team_id`, `athlete_id`, `play_id`), never a name. A renamed team keeps its `team_id` and `snap_team` keeps the old name with `valid_from` / `valid_to`. A transfer is a new `team_id` on the same `athlete_id` (`snap_player`, and `stg_player_season` has one row per season and team). Two players with one name differ by `athlete_id`. A discontinued team stays in `stg_conference_teams` (start/end season) and in old games. Opponents outside Division I are not in `teams`: their games stay in `fct_game` with `home_is_d1` or `away_is_d1` false; a game with no known team on either side is quarantined (`game_without_known_team`).
+- **Time (FR-32).** `stg_games` has `tipoff_utc`, `local_tz` (`US/Eastern`, `dbt_project.yml` var, checked against `config.yaml` by a test), `tipoff_local` and `game_date_local`, all from `macros/time.sql`. Example: game 376242 tips off 2026-12-31 01:00 UTC, which is 2026-12-30 8:00 PM local.
+- **Game kinds.** The API gives `STD` / `TRNMNT` plus a season type; `TRNMNT` covers conference tournaments and early-season events alike, so the kinds are `regular`, `tournament`, `postseason`, `exhibition` (none in the data yet).
+- **Snapshots (FR-33, R-020 finding 5).** `snap_team`, `snap_player` and `snap_player_season` (SCD2, check strategy). `dim_team` and `dim_player` expose them as `valid_from` / `valid_to`; `dim_team_season` lists a team's conference per season (27 teams changed conference between the 2026 and 2027 seasons).
+- **Full refresh (FR-38).** `dbt run --select fct_plays --full-refresh` fails with "Refusing --full-refresh ... Pass --vars '{allow_full_refresh: true}'".
+- **Quality-gate demonstration.** Run against scratch copies of `raw_games_players` (never the real raw tables) with `--vars '{scratch_tables: [games_players]}'` and `DBT_SCHEMA_*` pointed at scratch schemas. See the R-007 report.
