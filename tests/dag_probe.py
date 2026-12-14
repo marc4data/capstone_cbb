@@ -20,5 +20,7 @@ for dag_id, dag in bag.dags.items():
         "max_retry_delay": str(da.get("max_retry_delay")) if da.get("max_retry_delay") else None,
         "execution_timeout": str(da.get("execution_timeout")) if da.get("execution_timeout") else None,
         "doc_md": bool(dag.doc_md), "start_date_utc": bool(dag.start_date and dag.start_date.utcoffset() is not None and dag.start_date.utcoffset().total_seconds() == 0),
-        "task_count": len(dag.tasks)}
+        "task_count": len(dag.tasks), "schedule": dag.timetable.summary,
+        "schedule_assets": [a.name for _, a in dag.timetable.asset_condition.iter_assets()] if hasattr(dag.timetable, "asset_condition") else [],
+        "outlets": sorted(o.name for t in dag.tasks for o in t.outlets)}
 print("PROBE_JSON=" + json.dumps(out))

@@ -162,7 +162,7 @@ footer{color:var(--muted);font-size:12px;margin-top:20px}
 
   <section class="view" id="v-run">
     <p class="hint">What happens when <code>cbb_daily</code> runs, in order. Every task carries the tag <code>{dag, task, ds, run}</code>. Click a step for its details.</p>
-    <div class="lanehead">Daily: Airflow <code>cbb_daily</code>, <code>@daily</code> at 00:00 UTC (4 PM Pacific), the run date plus a 3-day look-back</div>
+    <div class="lanehead">Daily: Airflow <code>cbb_daily</code>, 12:00 UTC (4 AM Pacific, 5 AM in summer), after the night's games, the run date plus a 3-day look-back</div>
     <div class="steps" id="steps-daily"></div>
     <div class="lanehead">One-time: the historical load (done in R-006, no API calls)</div>
     <div class="steps" id="steps-backfill"></div>
@@ -190,7 +190,7 @@ const RAWDB = 'DAY1_GLUE."malex_cbb"';
 const STATS = [
   ['13', 'raw Iceberg tables, Snowflake = PyIceberg'],
   ['≈4.0M', 'plays, 2025-11-03 → 2026-12-14 (FR-40 > 1M)'],
-  ['unpaused', 'cbb_daily runs @daily 00:00 UTC (4 PM Pacific)'],
+  ['unpaused', 'cbb_daily runs daily 12:00 UTC (4 AM Pacific)'],
   ['13', 'API calls per daily run (measured, R-020)'],
   ['69,021 / 75,000', 'API calls left in the shared pool (R-020)'],
   ['16 / 16', 'tasks green in the first scheduled run'],
@@ -364,7 +364,7 @@ P.forEach(p => p.readBy = P.filter(o => o.reads.includes(p.id)).map(o => o.id));
 P.forEach(p => p.writtenBy = P.filter(o => o.writes.includes(p.id)).map(o => o.id));
 
 const DAILY = [
-  {t: 'plan', what: 'Works out the dates to load: the run date (ds = the day the run starts, 00:00 UTC) plus the look-back (3 days). Checks the shared API pool with GET /info and refuses to start below 10,000 calls left.', reads: 'config.yaml, GET /info', writes: 'XCom: {ds, dates, season, pool}', logs: [1, 4, 6], fail: 'Too few calls left in the pool: the run stops before any data call.', code: 'include/cbb/daily/window.py · runtime.check_pool'},
+  {t: 'plan', what: 'Works out the dates to load: the run date (ds = the day the run starts, at 12:00 UTC) plus the look-back (3 days). Checks the shared API pool with GET /info and refuses to start below 10,000 calls left.', reads: 'config.yaml, GET /info', writes: 'XCom: {ds, dates, season, pool}', logs: [1, 4, 6], fail: 'Too few calls left in the pool: the run stops before any data call.', code: 'include/cbb/daily/window.py · runtime.check_pool'},
   {t: 'extract_* (TaskGroup)', what: 'One task per dataset, in parallel. Windowed endpoints are split in half whenever a response hits the API cap; plays/date is one call per UTC date; season-wide datasets are fetched whole.', reads: 'CBBD API', writes: 'data/landing/', logs: [1, 4, 6], fail: 'An API error is retried with backoff; after the last try the task fails and the run stops.', code: 'include/cbb/daily/extract.py', list: ['windowed: games · games_media · games_teams · games_players · lines (R-025)', 'per date: plays_date', 'season-wide: rankings · stats_player_season · ratings_adjusted · teams (R-026)']},
   {t: 'verify', what: 'Checks the landed files before anything touches Iceberg: no null or duplicate keys, box scores present when games are.', reads: 'data/landing/', writes: 'XCom: verification summary', logs: [6], fail: 'A failed check stops the run; nothing is staged.', code: 'include/cbb/daily/verify.py'},
   {t: 'wap_stage', what: 'Writes each dataset to its own private branch (audit_…), replacing exactly the dates or season in scope. Repeated keys collapse to the latest copy. main is not touched.', reads: 'data/landing/', writes: 'Iceberg branches', logs: [5, 6], fail: 'A missing table fails with TableMissing: tables are created only by setup_snowflake.py.', code: 'include/cbb/iceberg/wap.py · daily/publish.py'},
@@ -381,7 +381,7 @@ const PLANNED = [
   {t: 'dbt build (R-007)', what: 'Staging, snapshots, facts, tests; failing games quarantined.', logs: [10, 11], planned: 1},
   {t: 'cbb_live_scores (R-008)', what: 'Scoreboard polled every 2 or 10 minutes depending on live games; budget step-down.', logs: [1, 2], planned: 1},
   {t: 'cbb_news_daily (R-009)', what: 'Articles in, facts extracted on checksum change.', logs: [2], planned: 1},
-  {t: 'cbb_weekly_agent (R-010)', what: 'Five post series from validated marts, every number footnoted.', logs: [12, 13], planned: 1},
+  {t: 'cbb_weekly_agent (R-010)', what: 'Starts when cbb_daily succeeds. Five post series from validated marts, one per weekday, every number footnoted.', logs: [12, 13], planned: 1},
   {t: 'reviewer app (R-011)', what: 'Pipeline, Live, Data quality, Content calendar, Agent history.', logs: [1, 2, 10, 12], planned: 1},
 ];
 

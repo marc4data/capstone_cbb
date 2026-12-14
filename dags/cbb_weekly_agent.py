@@ -8,12 +8,12 @@ from datetime import date, timedelta
 from pathlib import Path
 
 import pendulum
-from airflow.sdk import Param, dag, get_current_context, task
+from airflow.sdk import Asset, Param, dag, get_current_context, task
 from airflow.exceptions import AirflowSkipException
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "include"))
 
-from cbb.airflow_common import RUN_DS  # noqa: E402
+from cbb.airflow_common import DAILY_LOADED, RUN_DS  # noqa: E402
 from cbb.config import load_config  # noqa: E402
 
 CFG = load_config()
@@ -24,11 +24,12 @@ DOC = """
 
 One post series per day, queued for human review in `ops.post_queue`; nothing is posted anywhere.
 
-| task | UTC day (02:00) |
+| task | UTC day |
 |---|---|
 """ + "\n".join(f"| agent_{s} | {d} |" for s, d in AGENT["series_days_utc"].items()) + """
 
-It runs two hours after `cbb_daily` starts, so the lines that day's load brings are there. Each task: `gate_status`
+It starts when a `cbb_daily` run succeeds (the `cbb_daily_loaded` asset), so it never drafts from a load that failed;
+the run date is the day it starts. A `cbb_daily` run started by hand starts it too. Each task: `gate_status`
 (a blocked series logs `skipped_data_quality` and writes no post), `get_candidates`, one Claude draft, `queue_post`
 (footnotes checked, redrafted at most twice), `log_action`. A series already queued this ISO week is not queued again.
 **Every task that runs spends the class Claude credential**, so the DAG is created paused. Run parameter: `all_series`
@@ -59,7 +60,7 @@ def record_run(run_ds, results):
     dag_id="cbb_weekly_agent",
     description="Draft the week's five post series from the validated content marts and queue them for review.",
     doc_md=DOC,
-    schedule=AGENT["schedule_cron_utc"],
+    schedule=[Asset(DAILY_LOADED)],
     start_date=pendulum.datetime(2026, 12, 1, tz="UTC"),
     catchup=False,  # A missed week is not made up: the marts only describe today.
     is_paused_upon_creation=True,  # Every run spends the class Claude credential; Marc unpauses.

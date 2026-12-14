@@ -170,8 +170,7 @@ def test_a_rejected_draft_is_redrafted_at_most_twice(monkeypatch):
     assert ok["outcome"] == "queued" and ok["decision"]["attempts"] == 2
 
 
-def test_schedule_covers_every_series_on_a_day_the_cron_runs():
-    days = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"]
-    cron_days = {int(d) for d in CFG["agent"]["schedule_cron_utc"].split()[-1].split(",")}
+def test_every_series_has_one_weekday():
+    days = {"monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"}
     assert set(CFG["agent"]["series_days_utc"]) == set(data.SERIES)
-    assert {days.index(d) for d in CFG["agent"]["series_days_utc"].values()} <= cron_days
+    assert set(CFG["agent"]["series_days_utc"].values()) <= days

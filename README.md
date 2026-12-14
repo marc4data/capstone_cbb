@@ -53,8 +53,9 @@ astro dev stop                                                         # stop
 - Never use `--docker`. The one-line `Dockerfile` exists only because Astro reads the Airflow version from it, even in standalone mode.
 - Two virtual environments, on purpose: **`.venv`** is Astro's (Airflow plus `requirements.txt`); **`.venv-dev`** is yours (pytest, dbt, Streamlit).
   Do not install dev tools into `.venv`. Do not delete `.venv` while something is running from it.
-- DAGs start **paused**. Nothing spends API calls until you unpause `cbb_daily`. It is scheduled `@daily` (UTC) and loads the run
-  date plus a 3-day look-back.
+- DAGs start **paused**. Nothing spends API calls until you unpause `cbb_daily`. It runs at **12:00 UTC** (`daily.schedule_cron`: 4 AM Pacific
+  in winter, 5 AM in summer), after the night's games, and loads the run date plus a 3-day look-back. The run of 12-15 has
+  `ds` 12-15 and covers 12-12 to 12-15, plus 7 days forward.
 
 **Run one date by hand, without the scheduler** (what the tests and demos use). It uses a throwaway Airflow home, so it never
 touches the running instance:
@@ -82,6 +83,7 @@ AIRFLOW_HOME=/tmp/cbb_af AIRFLOW__CORE__LOAD_EXAMPLES=False AIRFLOW__CORE__DAGS_
 | `error parsing Dockerfile` | The one-line `Dockerfile` is missing: Astro needs it for the Airflow version |
 | Port already in use | Another instance holds it. This project uses 8081 and 8794 |
 | A task fails with "Set SNOWFLAKE_SCHEMA_OPS in .env", "Programmatic access token is invalid" or an AWS signature error | `.env` is read when Airflow starts, so a change needs a restart. In standalone mode `astro dev stop` fails ("failed to execute cmd") in this setup: stop this project's processes by hand (`pgrep -fl "capstone_cbb/.venv/bin/airflow"`, then `kill` those pids; leave the w3d1 ones alone), delete a stale `.astro/standalone/airflow.pid` if `astro dev start` says it is already running, then start it again with the command above |
+| `airflow dags list` shows a DAG more than once | Airflow 3.1.5 prints one line per stored DAG version; the UI shows each once. `airflow dags list --local` reads the files and does too |
 | `cbb_daily` refuses to start: "calls left in the shared pool" | The shared CBBD monthly allowance is nearly used up (reserve in `config.yaml`) |
 
 ## Settings and secrets
@@ -157,7 +159,9 @@ the deferred MCP decision D5). Decided so far:_
 `include/cbb/mcp/` is an MCP server over stdio with four tools: `gate_status`, `get_candidates`, `queue_post` and `log_action`.
 It reads the five content marts and `ops.pipeline_run_log`, takes no SQL or table name, and writes only `ops.post_queue`
 and `ops.agent_action_log`. `include/cbb/agent/` is the agent that uses it; `dags/cbb_weekly_agent.py` runs it, **paused**,
-because every run spends the class Claude credential. Nothing is posted to any platform.
+because every run spends the class Claude credential. Nothing is posted to any platform. It starts when a `cbb_daily` run
+succeeds (the `cbb_daily_loaded` asset), and each series runs on one UTC weekday: upcoming Monday, movers Tuesday,
+standouts Wednesday, leaders Thursday, weekend slate Saturday.
 
 Run from the repo root, with `.venv-dev`:
 

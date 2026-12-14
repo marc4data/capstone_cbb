@@ -180,7 +180,10 @@ progress line, what it is blocked on, what is already proven, and no handoff cel
   processes by pid, remove `.astro/standalone/airflow.pid`, then run the start command (README troubleshooting).
 - **`cbb_daily` is unpaused** since 2026-12-14. Every scheduled run spends about 13 CBBD calls. Pause it before any change
   that could break it mid-run, and say so in the report.
-- **A scheduled run's `ds` is the run day** (Airflow 3 cron timetable): the 00:00 UTC run of 2026-12-14 has ds 2026-12-14.
+- **A scheduled run's `ds` is the run day** (Airflow 3 cron timetable): the 12:00 UTC run of 2026-12-15 has ds 2026-12-15
+  (R-043; 4 AM Pacific in winter). `cbb_weekly_agent` starts from that run's success, and its run date is the day it starts.
+- **Changing a cron can fire a run at once:** with `catchup=False` Airflow runs the latest slot that already passed. Pause
+  the DAG first, and count the CBBD calls.
 
 - **Astro standalone and the metadata DB.** In the class labs, the running standalone instance wrote
   its metadata DB under `w2d1_airflow/.astro/standalone/airflow.db` instead of the project's own

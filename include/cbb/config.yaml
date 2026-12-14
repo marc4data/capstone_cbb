@@ -27,6 +27,7 @@ timeouts:                              # R-023: every network read is bounded, s
   snowflake_statement_s: 1200          # session parameter STATEMENT_TIMEOUT_IN_SECONDS (the account default is 172800 s, two days)
 
 daily:                                 # FR-05
+  schedule_cron: "0 12 * * *"          # R-043, UTC (OP-10): 4 AM Pacific in winter, 5 AM in summer, after the night's games
   lookback_days: 3
   forward_days: 7                      # R-028: games, games/media and lines also cover the next 7 days, so start times, TV and lines stay current
   # windowed endpoints: dataset, endpoint, row cap per call, natural key (OP-26: all calls carry the run tag)
@@ -88,13 +89,12 @@ agent:                                 # AG-01 to AG-08: the weekly agent
   gate:                                # AG-03: when a series is blocked. The quarantine limit is dq.max_quarantined_share_pct
     max_run_age_hours: 30              # the latest cbb_daily run log row must be newer than this
     max_mart_age_hours: 30             # the series' mart must have been rebuilt within this
-  schedule_cron_utc: "0 2 * * 1,2,3,4,6"   # 02:00 UTC, two hours after cbb_daily starts (R-042: lines must be loaded first)
-  series_days_utc:                     # the UTC weekday (of the run's ds) each series runs on
+  series_days_utc:                     # R-043: the agent starts when cbb_daily succeeds; each series runs on this UTC weekday
     upcoming: monday
-    movers: tuesday                    # the new AP poll (Monday) is in the 00:00 UTC Tuesday load
+    movers: tuesday                    # the Monday AP poll is not in Monday's 12:00 UTC load
     standouts: wednesday
     leaders: thursday
-    slate: saturday                    # Friday evening Pacific, after the 00:00 UTC Saturday load brings Saturday's lines
+    slate: saturday                    # Saturday's lines arrive about a day before tip-off (R-042)
 
 live:                                  # FR-10, FR-11 (decision D4: confirm at phase 4)
   high_threshold: 10

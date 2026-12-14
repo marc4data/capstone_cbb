@@ -46,7 +46,11 @@ night's results wait a whole extra day.
    Prefer starting the agent tasks when `cbb_daily` succeeds (an Airflow Asset or an equivalent dependency) over a fixed
    later time, if the installed Airflow supports it cleanly. Say which you chose. `cbb_weekly_agent` stays paused.
 
-4. **The instance picks it up.**
+4. **The instance picks it up, and lists each DAG once.** R-010 finding 8: `airflow dags list` on the running instance
+   showed `cbb_daily` twice. Find out why. Possible causes include a stale serialized DAG, a second bundle or folder,
+   or a copy of the file. Fix the cause, and show the list with each DAG exactly once.
+   R-010 set `cbb_weekly_agent` to `0 2 * * 1,2,3,4,6`, two hours after the old 00:00 UTC daily run; task 3 replaces
+   that.
    - `cbb_daily` stays unpaused. Show that the :8081 instance reads the new schedule (the next run time in UTC and
      Pacific) and that the DAG has no import errors.
    - If the instance needs a restart to read changed config, restart it the documented way.

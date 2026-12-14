@@ -10,6 +10,9 @@ from datetime import date
 # undefined, so fall back to the day the run was queued. Scheduled runs always render plain {{ ds }}.
 RUN_DS = "{{ ds if ds is defined else dag_run.run_after.strftime('%Y-%m-%d') }}"
 
+# R-043: cbb_daily updates this asset when a run succeeds, and cbb_weekly_agent is scheduled on it.
+DAILY_LOADED = "cbb_daily_loaded"
+
 _UNSAFE_TAG_CHARS = re.compile(r"[^A-Za-z0-9_.:@ -]")
 
 

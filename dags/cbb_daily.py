@@ -8,11 +8,11 @@ from datetime import timedelta
 from pathlib import Path
 
 import pendulum
-from airflow.sdk import Param, TaskGroup, dag, get_current_context, task
+from airflow.sdk import Asset, Param, TaskGroup, dag, get_current_context, task
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "include"))   # make include/cbb importable under any runner
 
-from cbb.airflow_common import RUN_DS, run_tag  # noqa: E402
+from cbb.airflow_common import DAILY_LOADED, RUN_DS, run_tag  # noqa: E402
 from cbb.config import load_config  # noqa: E402
 
 CFG = load_config()
@@ -20,6 +20,10 @@ DAILY = CFG["daily"]
 
 DOC = """
 ### cbb_daily
+
+Runs at 12:00 UTC (`daily.schedule_cron`: 4 AM Pacific in winter, 5 AM in summer), after the night's games. The run of
+12-15 has `ds` 12-15 and, with the 3-day look-back, loads 12-12 to 12-15 plus 7 days forward; last US evening's games
+(12-15 00:00 to 08:00 UTC) are over by then. A successful run starts `cbb_weekly_agent`.
 
 Lands the run date (a UTC day) plus a look-back window (default 3 days, to catch stat corrections, FR-05).
 
@@ -173,7 +177,7 @@ def dbt_test(run_ds, built):
     return {"freshness": built["freshness"], "build": built["build"], "test": summary}
 
 
-@task
+@task(outlets=[Asset(DAILY_LOADED)])
 def record_run(run_ds, plan_summary, extraction, verification, published, dbt_summary):
     ctx, run_id, _ = _services(run_ds)
     summary = {"plan": plan_summary, "extraction": extraction, "verification": verification, "published": published,
@@ -187,7 +191,7 @@ def record_run(run_ds, plan_summary, extraction, verification, published, dbt_su
     dag_id="cbb_daily",
     description="Land yesterday's CBBD data plus a look-back window, audit it and record the run.",
     doc_md=DOC,
-    schedule="@daily",
+    schedule=DAILY["schedule_cron"],
     start_date=pendulum.datetime(2026, 12, 1, tz="UTC"),
     catchup=False,  # Past dates are loaded on purpose (backfill), not by the scheduler: every run spends API calls.
     is_paused_upon_creation=True,  # Nothing spends API calls until someone unpauses the DAG.

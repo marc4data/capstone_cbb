@@ -8,6 +8,9 @@ from pathlib import Path
 
 import pytest
 
+from cbb.airflow_common import DAILY_LOADED
+from cbb.config import load_config
+
 ROOT = Path(__file__).resolve().parents[1]
 AIRFLOW_PYTHON = ROOT / ".venv" / "bin" / "python"
 
@@ -40,3 +43,12 @@ def test_every_dag_carries_the_reference_defaults(probe):
         assert d["max_retry_delay"] and d["execution_timeout"], dag_id
         assert d["doc_md"] is True and d["start_date_utc"] is True, dag_id
         assert d["task_count"] > 0, dag_id
+
+
+def test_cbb_daily_runs_on_the_configured_cron(probe):
+    assert probe["dags"]["cbb_daily"]["schedule"] == load_config()["daily"]["schedule_cron"]
+
+
+def test_the_agent_starts_from_the_asset_a_successful_daily_run_updates(probe):
+    assert probe["dags"]["cbb_weekly_agent"]["schedule_assets"] == [DAILY_LOADED]
+    assert probe["dags"]["cbb_daily"]["outlets"] == [DAILY_LOADED]
