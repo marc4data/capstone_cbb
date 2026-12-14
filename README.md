@@ -151,3 +151,42 @@ the deferred MCP decision D5). Decided so far:_
 ### Content marts (R-030)
 
 `dbt/models/content/`: `mart_upcoming_games` (next 7 days, `matchup_score`), `mart_weekend_slate` (coming Friday to Sunday in `game_tz`, top 10), `mart_stat_leaders` (season-to-date per-game leaders), `mart_standout_games` (up to 10 player games a week with 20 or more points and a points z-score of 2.5 or more against the player's season average as of that game, after at least 5 earlier games, and team upsets), `mart_ranking_movers` (latest AP and Coaches poll against the one before; `dim_ranking_calendar` holds poll dates, `ranking_week_start` and the days since the previous poll). Every rule threshold is in `include/cbb/config.yaml` under `content:` and reaches dbt as the var `content` (a test keeps the two equal). Content marts read only `mart_validated_games`, `mart_validated_player_games`, `mart_validated_team_games`, dimensions and reference staging; `tests/test_content_lineage.py` reads `dbt/target/manifest.json` (run `dbt parse` first) and fails if one reaches a fact any other way. R-031 default: games against a non-Division I opponent stay on the schedule and in totals but are left out of stat leaders and standouts (`content.include_non_d1: false`).
+
+## The weekly agent and its MCP server (R-010)
+
+`include/cbb/mcp/` is an MCP server over stdio with four tools: `gate_status`, `get_candidates`, `queue_post` and `log_action`.
+It reads the five content marts and `ops.pipeline_run_log`, takes no SQL or table name, and writes only `ops.post_queue`
+and `ops.agent_action_log`. `include/cbb/agent/` is the agent that uses it; `dags/cbb_weekly_agent.py` runs it, **paused**,
+because every run spends the class Claude credential. Nothing is posted to any platform.
+
+Run from the repo root, with `.venv-dev`:
+
+```
+PYTHONPATH=include .venv-dev/bin/python -m cbb.agent.run --series slate
+PYTHONPATH=include .venv-dev/bin/python -m cbb.agent.run --series slate --fixtures agent/fixtures
+PYTHONPATH=include .venv-dev/bin/python -m cbb.agent.run --series leaders --max-quarantine-pct 0
+```
+
+The first queues a real post, the second is a dry run on the frozen fixtures that writes nothing, and the third shows a
+blocked gate (it tightens the quarantine limit below today's share, and logs `skipped_data_quality`).
+
+### Ask it from Claude Desktop
+
+In Claude Desktop open Settings, Developer, Edit Config, add this to `claude_desktop_config.json` (use your own absolute
+paths), then quit and reopen Claude Desktop. The server reads `.env` itself, so no secret goes in that file.
+
+```json
+{
+  "mcpServers": {
+    "cbb": {
+      "command": "/Users/marcalexander/automagical/bootcamp_ai_engr/capstone_cbb/.venv-dev/bin/python",
+      "args": ["-m", "cbb.mcp.server"],
+      "env": {"PYTHONPATH": "/Users/marcalexander/automagical/bootcamp_ai_engr/capstone_cbb/include"}
+    }
+  }
+}
+```
+
+Then ask, for example, "what are this weekend's best games?" (series `slate`) or "who is leading the country in assists?"
+(series `leaders`). Desktop has all four tools, so it can also queue a post for review: `queue_post` still checks every
+number and still refuses a second post for the same series and week.

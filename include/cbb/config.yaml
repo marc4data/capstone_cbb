@@ -70,11 +70,31 @@ content:                              # R-030: the rules that pick what is worth
     top_n: 10                          # Friday to Sunday (game_tz) of the coming weekend, best by matchup_score
   matchup_score:                       # 100 * (w_strength * strength + w_closeness * closeness + w_ranked * ranked), each part 0 to 1
     w_strength: 0.5                    # strength: the two teams' adjusted net ratings as percentiles among all teams this season, averaged
-    w_closeness: 0.3                   # closeness: 1 - |consensus spread| / spread_cap. With no line it is left out and the other two weights are rescaled to sum to 1 (R-039)
+    w_closeness: 0.3                   # closeness: 1 - |consensus spread| / spread_cap. With no line: the season median closeness of lined games (R-041)
     w_ranked: 0.2                      # ranked: share of the two teams in the current AP or Coaches top 25
     spread_cap: 15
   polls: [AP Top 25, Coaches Poll]
   max_poll_age_days: 9                 # R-038: in season, warn when the latest AP poll is older than this
+
+agent:                                 # AG-01 to AG-08: the weekly agent
+  model: claude-sonnet-5-5             # the class proxy refuses Opus models
+  platform: x
+  platform_limits: {x: 280, linkedin: 3000}
+  prompt_version: v1                   # a folder under include/cbb/agent/prompts/
+  max_redrafts: 2                      # after a validator rejection
+  candidates_limit: 10
+  max_tokens: 8000
+  timeout_s: 600                       # one series, subprocess timeout in the DAG
+  gate:                                # AG-03: when a series is blocked. The quarantine limit is dq.max_quarantined_share_pct
+    max_run_age_hours: 30              # the latest cbb_daily run log row must be newer than this
+    max_mart_age_hours: 30             # the series' mart must have been rebuilt within this
+  schedule_cron_utc: "0 2 * * 1,2,3,4,6"   # 02:00 UTC, two hours after cbb_daily starts (R-042: lines must be loaded first)
+  series_days_utc:                     # the UTC weekday (of the run's ds) each series runs on
+    upcoming: monday
+    movers: tuesday                    # the new AP poll (Monday) is in the 00:00 UTC Tuesday load
+    standouts: wednesday
+    leaders: thursday
+    slate: saturday                    # Friday evening Pacific, after the 00:00 UTC Saturday load brings Saturday's lines
 
 live:                                  # FR-10, FR-11 (decision D4: confirm at phase 4)
   high_threshold: 10

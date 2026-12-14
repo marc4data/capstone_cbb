@@ -1,0 +1,555 @@
+[
+ {
+  "series": "movers",
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "v1",
+  "outcome": "queued",
+  "action": "queue_post",
+  "decision": {
+   "stories": [
+    {
+     "id": "AP Top 25:150",
+     "why": "Louisville's 11-place fall from 7 to 18 in the AP is the biggest drop in the series."
+    },
+    {
+     "id": "Coaches Poll:150",
+     "why": "Louisville also fell in the Coaches Poll, showing both polls agree."
+    },
+    {
+     "id": "AP Top 25:339",
+     "why": "Virginia fell from 2 to 11, a 9-place drop."
+    },
+    {
+     "id": "AP Top 25:279",
+     "why": "St. John's 8-place climb is the biggest rise, a counterpoint to the drops."
+    }
+   ],
+   "attempts": 1,
+   "post_id": "652d0ee3-de7b-49db-b446-cc916367b2f8"
+  },
+  "evidence": {
+   "gate": {
+    "series": "movers",
+    "mart": "mart_ranking_movers",
+    "status": "ok",
+    "rule": null,
+    "detail": null,
+    "daily_run_ds": "2026-12-14",
+    "daily_run_age_h": 9.5,
+    "quarantine_share_pct": 0.145,
+    "max_quarantine_share_pct": 2.0,
+    "mart_age_h": 0.1
+   },
+   "candidate_ids": [
+    "Coaches Poll:150",
+    "AP Top 25:150",
+    "AP Top 25:339",
+    "AP Top 25:279",
+    "Coaches Poll:339",
+    "AP Top 25:72",
+    "AP Top 25:11",
+    "AP Top 25:87",
+    "Coaches Poll:11",
+    "AP Top 25:292",
+    "AP Top 25:188",
+    "AP Top 25:131",
+    "Coaches Poll:72",
+    "Coaches Poll:279",
+    "Coaches Poll:121",
+    "Coaches Poll:168",
+    "Coaches Poll:292",
+    "AP Top 25:169",
+    "Coaches Poll:169",
+    "Coaches Poll:131"
+   ],
+   "rejections": [],
+   "post_text": "Dec. 7 poll shakeup: Louisville tumbled from 7 to 18 in the AP, and to 19 in the Coaches Poll. Virginia slid from 2 to 11 in the AP. St. John's went the other way, jumping from 15 to 7.",
+   "footnotes": [
+    {
+     "id": "AP Top 25:150",
+     "stat": "poll_date",
+     "value": "2026-12-07"
+    },
+    {
+     "id": "AP Top 25:150",
+     "stat": "prev_rank",
+     "value": "7"
+    },
+    {
+     "id": "AP Top 25:150",
+     "stat": "rank",
+     "value": "18"
+    },
+    {
+     "id": "Coaches Poll:150",
+     "stat": "rank",
+     "value": "19"
+    },
+    {
+     "id": "AP Top 25:339",
+     "stat": "prev_rank",
+     "value": "2"
+    },
+    {
+     "id": "AP Top 25:339",
+     "stat": "rank",
+     "value": "11"
+    },
+    {
+     "id": "AP Top 25:279",
+     "stat": "prev_rank",
+     "value": "15"
+    },
+    {
+     "id": "AP Top 25:279",
+     "stat": "rank",
+     "value": "7"
+    }
+   ]
+  },
+  "tokens_in": 3521,
+  "tokens_out": 1282,
+  "post_len": 185
+ },
+ {
+  "series": "movers",
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "v1",
+  "outcome": "queued",
+  "action": "queue_post",
+  "decision": {
+   "stories": [
+    {
+     "id": "AP Top 25:72",
+     "why": "Duke's climb was the biggest among the three top-of-poll risers chosen."
+    },
+    {
+     "id": "AP Top 25:131",
+     "why": "Kansas moved into the top five."
+    },
+    {
+     "id": "AP Top 25:169",
+     "why": "Michigan State moved up to the number 4 spot."
+    }
+   ],
+   "attempts": 1,
+   "post_id": "81cb89c7-c2b1-4537-a664-de09fb5f3c4d"
+  },
+  "evidence": {
+   "gate": {
+    "series": "movers",
+    "mart": "mart_ranking_movers",
+    "status": "ok",
+    "rule": null,
+    "detail": null,
+    "daily_run_ds": "2026-12-14",
+    "daily_run_age_h": 9.5,
+    "quarantine_share_pct": 0.145,
+    "max_quarantine_share_pct": 2.0,
+    "mart_age_h": 0.1
+   },
+   "candidate_ids": [
+    "Coaches Poll:150",
+    "AP Top 25:150",
+    "AP Top 25:339",
+    "AP Top 25:279",
+    "Coaches Poll:339",
+    "AP Top 25:72",
+    "AP Top 25:11",
+    "AP Top 25:87",
+    "Coaches Poll:11",
+    "AP Top 25:292",
+    "AP Top 25:188",
+    "AP Top 25:131",
+    "Coaches Poll:72",
+    "Coaches Poll:279",
+    "Coaches Poll:121",
+    "Coaches Poll:168",
+    "Coaches Poll:292",
+    "AP Top 25:169",
+    "Coaches Poll:169",
+    "Coaches Poll:131"
+   ],
+   "rejections": [],
+   "post_text": "Climbers near the top of the latest AP poll: Duke went from 13 to 6, Kansas from 10 to 5, and Michigan State from 8 to 4. Duke's 7-spot leap was the biggest of the trio.",
+   "footnotes": [
+    {
+     "id": "AP Top 25:72",
+     "stat": "prev_rank",
+     "value": "13"
+    },
+    {
+     "id": "AP Top 25:72",
+     "stat": "rank",
+     "value": "6"
+    },
+    {
+     "id": "AP Top 25:131",
+     "stat": "prev_rank",
+     "value": "10"
+    },
+    {
+     "id": "AP Top 25:131",
+     "stat": "rank",
+     "value": "5"
+    },
+    {
+     "id": "AP Top 25:169",
+     "stat": "prev_rank",
+     "value": "8"
+    },
+    {
+     "id": "AP Top 25:169",
+     "stat": "rank",
+     "value": "4"
+    },
+    {
+     "id": "AP Top 25:72",
+     "stat": "places_gained",
+     "value": "7"
+    }
+   ]
+  },
+  "tokens_in": 3594,
+  "tokens_out": 1086,
+  "post_len": 169
+ },
+ {
+  "series": "movers",
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "v1",
+  "outcome": "queued",
+  "action": "queue_post",
+  "decision": {
+   "stories": [
+    {
+     "id": "Coaches Poll:339",
+     "why": "Biggest-name fall: Virginia dropped from No. 2 to No. 10 in the Coaches Poll, a row not yet used."
+    },
+    {
+     "id": "Coaches Poll:72",
+     "why": "Duke climbed 5 spots to No. 8 in the Coaches Poll."
+    },
+    {
+     "id": "Coaches Poll:279",
+     "why": "St. John's also climbed 5 spots to No. 9 in the Coaches Poll."
+    }
+   ],
+   "attempts": 1,
+   "post_id": "5b81ba17-91bb-443d-a582-69966449f09a"
+  },
+  "evidence": {
+   "gate": {
+    "series": "movers",
+    "mart": "mart_ranking_movers",
+    "status": "ok",
+    "rule": null,
+    "detail": null,
+    "daily_run_ds": "2026-12-14",
+    "daily_run_age_h": 9.5,
+    "quarantine_share_pct": 0.145,
+    "max_quarantine_share_pct": 2.0,
+    "mart_age_h": 0.1
+   },
+   "candidate_ids": [
+    "Coaches Poll:150",
+    "AP Top 25:150",
+    "AP Top 25:339",
+    "AP Top 25:279",
+    "Coaches Poll:339",
+    "AP Top 25:72",
+    "AP Top 25:11",
+    "AP Top 25:87",
+    "Coaches Poll:11",
+    "AP Top 25:292",
+    "AP Top 25:188",
+    "AP Top 25:131",
+    "Coaches Poll:72",
+    "Coaches Poll:279",
+    "Coaches Poll:121",
+    "Coaches Poll:168",
+    "Coaches Poll:292",
+    "AP Top 25:169",
+    "Coaches Poll:169",
+    "Coaches Poll:131"
+   ],
+   "rejections": [],
+   "post_text": "Coaches Poll, Dec. 7: Virginia went from No. 2 to No. 10 in one week. Duke (13 to 8) and St. John's (14 to 9) each climbed 5 spots and now sit right above the Cavaliers' new spot.",
+   "footnotes": [
+    {
+     "id": "Coaches Poll:339",
+     "stat": "poll_date",
+     "value": "2026-12-07"
+    },
+    {
+     "id": "Coaches Poll:339",
+     "stat": "prev_rank",
+     "value": "2"
+    },
+    {
+     "id": "Coaches Poll:339",
+     "stat": "rank",
+     "value": "10"
+    },
+    {
+     "id": "Coaches Poll:72",
+     "stat": "prev_rank",
+     "value": "13"
+    },
+    {
+     "id": "Coaches Poll:72",
+     "stat": "rank",
+     "value": "8"
+    },
+    {
+     "id": "Coaches Poll:72",
+     "stat": "places_gained",
+     "value": "5"
+    },
+    {
+     "id": "Coaches Poll:279",
+     "stat": "prev_rank",
+     "value": "14"
+    },
+    {
+     "id": "Coaches Poll:279",
+     "stat": "rank",
+     "value": "9"
+    },
+    {
+     "id": "Coaches Poll:279",
+     "stat": "places_gained",
+     "value": "5"
+    }
+   ]
+  },
+  "tokens_in": 3621,
+  "tokens_out": 1503,
+  "post_len": 179
+ },
+ {
+  "series": "movers",
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "v1",
+  "outcome": "queued",
+  "action": "queue_post",
+  "decision": {
+   "stories": [
+    {
+     "id": "Coaches Poll:121",
+     "why": "Indiana's 5-place climb in the Coaches Poll"
+    },
+    {
+     "id": "Coaches Poll:168",
+     "why": "Miami's matching 5-place climb"
+    },
+    {
+     "id": "Coaches Poll:11",
+     "why": "Arizona's big drop in the Coaches Poll"
+    },
+    {
+     "id": "AP Top 25:11",
+     "why": "Arizona's even bigger drop in the AP poll"
+    }
+   ],
+   "attempts": 1,
+   "post_id": "8ed45447-6ba3-44be-b9f2-2a0b0235ec37"
+  },
+  "evidence": {
+   "gate": {
+    "series": "movers",
+    "mart": "mart_ranking_movers",
+    "status": "ok",
+    "rule": null,
+    "detail": null,
+    "daily_run_ds": "2026-12-14",
+    "daily_run_age_h": 9.5,
+    "quarantine_share_pct": 0.145,
+    "max_quarantine_share_pct": 2.0,
+    "mart_age_h": 0.1
+   },
+   "candidate_ids": [
+    "Coaches Poll:150",
+    "AP Top 25:150",
+    "AP Top 25:339",
+    "AP Top 25:279",
+    "Coaches Poll:339",
+    "AP Top 25:72",
+    "AP Top 25:11",
+    "AP Top 25:87",
+    "Coaches Poll:11",
+    "AP Top 25:292",
+    "AP Top 25:188",
+    "AP Top 25:131",
+    "Coaches Poll:72",
+    "Coaches Poll:279",
+    "Coaches Poll:121",
+    "Coaches Poll:168",
+    "Coaches Poll:292",
+    "AP Top 25:169",
+    "Coaches Poll:169",
+    "Coaches Poll:131"
+   ],
+   "rejections": [],
+   "post_text": "Coaches Poll, Dec. 7: Indiana climbs 5 spots, from 19 to 14. Miami makes the same 5-place jump, 20 to 15. Arizona goes the other way: down from 6 to 12 with the coaches, and from 6 to 13 in the AP.",
+   "footnotes": [
+    {
+     "id": "Coaches Poll:121",
+     "stat": "poll_date",
+     "value": "2026-12-07"
+    },
+    {
+     "id": "Coaches Poll:121",
+     "stat": "places_gained",
+     "value": "5"
+    },
+    {
+     "id": "Coaches Poll:121",
+     "stat": "prev_rank",
+     "value": "19"
+    },
+    {
+     "id": "Coaches Poll:121",
+     "stat": "rank",
+     "value": "14"
+    },
+    {
+     "id": "Coaches Poll:168",
+     "stat": "places_gained",
+     "value": "5"
+    },
+    {
+     "id": "Coaches Poll:168",
+     "stat": "prev_rank",
+     "value": "20"
+    },
+    {
+     "id": "Coaches Poll:168",
+     "stat": "rank",
+     "value": "15"
+    },
+    {
+     "id": "Coaches Poll:11",
+     "stat": "prev_rank",
+     "value": "6"
+    },
+    {
+     "id": "Coaches Poll:11",
+     "stat": "rank",
+     "value": "12"
+    },
+    {
+     "id": "AP Top 25:11",
+     "stat": "prev_rank",
+     "value": "6"
+    },
+    {
+     "id": "AP Top 25:11",
+     "stat": "rank",
+     "value": "13"
+    }
+   ]
+  },
+  "tokens_in": 3651,
+  "tokens_out": 1376,
+  "post_len": 197
+ },
+ {
+  "series": "movers",
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "v1",
+  "outcome": "queued",
+  "action": "queue_post",
+  "decision": {
+   "stories": [
+    {
+     "id": "AP Top 25:87",
+     "why": "Biggest AP fall among unused rows: Florida from 3rd to 9th."
+    },
+    {
+     "id": "AP Top 25:292",
+     "why": "Tennessee fell in the AP, 11th to 17th."
+    },
+    {
+     "id": "Coaches Poll:292",
+     "why": "Tennessee also fell in the Coaches Poll, 12th to 17th, so the slide shows in both polls."
+    }
+   ],
+   "attempts": 1,
+   "post_id": "01831daf-3365-49b4-9cb4-3897f22334bd"
+  },
+  "evidence": {
+   "gate": {
+    "series": "movers",
+    "mart": "mart_ranking_movers",
+    "status": "ok",
+    "rule": null,
+    "detail": null,
+    "daily_run_ds": "2026-12-14",
+    "daily_run_age_h": 9.5,
+    "quarantine_share_pct": 0.145,
+    "max_quarantine_share_pct": 2.0,
+    "mart_age_h": 0.1
+   },
+   "candidate_ids": [
+    "Coaches Poll:150",
+    "AP Top 25:150",
+    "AP Top 25:339",
+    "AP Top 25:279",
+    "Coaches Poll:339",
+    "AP Top 25:72",
+    "AP Top 25:11",
+    "AP Top 25:87",
+    "Coaches Poll:11",
+    "AP Top 25:292",
+    "AP Top 25:188",
+    "AP Top 25:131",
+    "Coaches Poll:72",
+    "Coaches Poll:279",
+    "Coaches Poll:121",
+    "Coaches Poll:168",
+    "Coaches Poll:292",
+    "AP Top 25:169",
+    "Coaches Poll:169",
+    "Coaches Poll:131"
+   ],
+   "rejections": [],
+   "post_text": "Slide watch in the latest polls: Florida was No. 3 in the AP Top 25 last week and is now No. 9. Tennessee dropped in both polls, from 11th to 17th in the AP and from 12th to 17th in the Coaches Poll.",
+   "footnotes": [
+    {
+     "id": "AP Top 25:87",
+     "stat": "prev_rank",
+     "value": "3"
+    },
+    {
+     "id": "AP Top 25:87",
+     "stat": "rank",
+     "value": "9"
+    },
+    {
+     "id": "AP Top 25:292",
+     "stat": "prev_rank",
+     "value": "11"
+    },
+    {
+     "id": "AP Top 25:292",
+     "stat": "rank",
+     "value": "17"
+    },
+    {
+     "id": "Coaches Poll:292",
+     "stat": "prev_rank",
+     "value": "12"
+    },
+    {
+     "id": "Coaches Poll:292",
+     "stat": "rank",
+     "value": "17"
+    }
+   ]
+  },
+  "tokens_in": 3690,
+  "tokens_out": 1127,
+  "post_len": 199
+ }
+]

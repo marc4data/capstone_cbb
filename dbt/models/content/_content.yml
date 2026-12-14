@@ -6,7 +6,7 @@ models:
     data_tests:
       - unique_combination: {arguments: {columns: [season, poll_type, poll_date]}}
   - name: mart_upcoming_games
-    description: "Grain: one row per scheduled, validated, non-exhibition game in the next content.upcoming.days days (game_date_local). matchup_score = 100 * (0.5 * strength + 0.3 * closeness + 0.2 * ranked): how good the two teams are (net-rating percentile), how close the spread is, how many are ranked. With no spread yet (has_line false) closeness is left out and the other weights are rescaled. Weights in config.yaml."
+    description: "Grain: one row per scheduled, validated, non-exhibition game in the next content.upcoming.days days (game_date_local). matchup_score = 100 * (0.5 * strength + 0.3 * closeness + 0.2 * ranked): how good the two teams are (net-rating percentile), how close the spread is, how many are ranked. With no spread yet (has_line false) closeness is the season median of lined games. Weights in config.yaml."
     columns:
       - name: game_id
         data_tests:
@@ -65,17 +65,20 @@ models:
       - unique_combination: {arguments: {columns: [game_id, team_id]}}
 
 unit_tests:
-  - name: matchup_score_does_not_punish_a_game_with_no_line
-    description: "R-039. The same two ranked teams twice, once with a pick'em line and once with none. Strength 0.5, ranked 1: with a line 100 * (0.25 + 0.3 + 0.2) = 75; without one 100 * (0.25 + 0.2) / 0.7 = 64.3, not 45."
+  - name: matchup_score_gives_a_game_with_no_line_the_median_closeness
+    description: "R-041. The same two ranked teams. Lined games have closeness 0.8, 0.6, 0.4, 1.0 and 0.0, median 0.6. Strength 0.5, ranked 1: pick'em 75, no line 100 * (0.25 + 0.18 + 0.2) = 63, a 15-point line 45. So a line arriving can move a score up or down."
     model: mart_upcoming_games
     overrides:
       vars: {as_of_date: '2026-12-14'}
     given:
       - input: ref('mart_validated_games')
         rows:
-          - {game_id: 1, season: 2027, status: final, game_kind: regular, game_date_local: '2026-12-01', home_team_id: 1, away_team_id: 2}
-          - {game_id: 2, season: 2027, status: scheduled, game_kind: regular, game_date_local: '2026-12-15', home_team_id: 1, away_team_id: 2, consensus_spread: 0, n_books: 1}
-          - {game_id: 3, season: 2027, status: scheduled, game_kind: regular, game_date_local: '2026-12-16', home_team_id: 1, away_team_id: 2, consensus_spread: null, n_books: 0}
+          - {game_id: 1, season: 2027, status: final, game_kind: regular, game_date_local: '2026-12-01', home_team_id: 1, away_team_id: 2, consensus_spread: -3}
+          - {game_id: 5, season: 2027, status: final, game_kind: regular, game_date_local: '2026-12-02', home_team_id: 1, away_team_id: 2, consensus_spread: 6}
+          - {game_id: 6, season: 2027, status: final, game_kind: regular, game_date_local: '2026-12-03', home_team_id: 1, away_team_id: 2, consensus_spread: -9}
+          - {game_id: 2, season: 2027, status: scheduled, game_kind: regular, game_date_local: '2026-12-15', home_team_id: 1, away_team_id: 2, consensus_spread: 0}
+          - {game_id: 3, season: 2027, status: scheduled, game_kind: regular, game_date_local: '2026-12-16', home_team_id: 1, away_team_id: 2, consensus_spread: null}
+          - {game_id: 4, season: 2027, status: scheduled, game_kind: regular, game_date_local: '2026-12-17', home_team_id: 1, away_team_id: 2, consensus_spread: -15}
       - input: ref('stg_cbbd__adjusted_ratings')
         rows:
           - {team_id: 1, season: 2027, net_rating: 20, net_rank: 1}
@@ -93,7 +96,82 @@ unit_tests:
     expect:
       rows:
         - {game_id: 2, has_line: true, matchup_score: 75.0}
-        - {game_id: 3, has_line: false, matchup_score: 64.3}
+        - {game_id: 3, has_line: false, matchup_score: 63.0}
+        - {game_id: 4, has_line: true, matchup_score: 45.0}
+  - name: standout_needs_the_points_the_z_score_the_minutes_and_the_earlier_games
+    description: "AG-02 / R-035. Player 1 sits exactly on every floor and is in; 2 is a point short, 3 just under the z floor, 4 has one earlier game too few, 5 a minute too few."
+    model: mart_standout_games
+    overrides:
+      vars: {as_of_date: '2026-12-14'}
+    given:
+      - input: ref('int_player_games_z_scored')
+        rows:
+          - {game_id: 1, team_id: 1, athlete_id: 1, points: 20, minutes: 20, prior_games: 5, points_z: 2.5, prior_mean: 8, prior_stddev: 2}
+          - {game_id: 1, team_id: 1, athlete_id: 2, points: 19, minutes: 20, prior_games: 5, points_z: 9.0, prior_mean: 8, prior_stddev: 2}
+          - {game_id: 1, team_id: 1, athlete_id: 3, points: 30, minutes: 20, prior_games: 5, points_z: 2.49, prior_mean: 8, prior_stddev: 2}
+          - {game_id: 1, team_id: 1, athlete_id: 4, points: 30, minutes: 20, prior_games: 4, points_z: 9.0, prior_mean: 8, prior_stddev: 2}
+          - {game_id: 1, team_id: 1, athlete_id: 5, points: 30, minutes: 19, prior_games: 5, points_z: 9.0, prior_mean: 8, prior_stddev: 2}
+      - input: ref('mart_validated_player_games')
+        rows:
+          - {game_id: 1, team_id: 1, athlete_id: 1, player_name: P1, is_home: true, opponent: B}
+          - {game_id: 1, team_id: 1, athlete_id: 2, player_name: P2, is_home: true, opponent: B}
+          - {game_id: 1, team_id: 1, athlete_id: 3, player_name: P3, is_home: true, opponent: B}
+          - {game_id: 1, team_id: 1, athlete_id: 4, player_name: P4, is_home: true, opponent: B}
+          - {game_id: 1, team_id: 1, athlete_id: 5, player_name: P5, is_home: true, opponent: B}
+      - input: ref('mart_validated_games')
+        rows:
+          - {game_id: 1, status: final, game_kind: regular, game_date_local: '2026-12-12', home_team: A, away_team: B}
+    expect:
+      rows:
+        - {athlete_id: 1, points: 20}
+  - name: standout_keeps_only_the_highest_z_players_up_to_the_cap
+    description: "R-035. Eleven players pass every floor; the ten with the highest z stay, player 1 (lowest) goes."
+    model: mart_standout_games
+    overrides:
+      vars: {as_of_date: '2026-12-14'}
+    given:
+      - input: ref('int_player_games_z_scored')
+        rows:
+          - {game_id: 1, team_id: 1, athlete_id: 1, points: 25, minutes: 30, prior_games: 8, points_z: 2.6, prior_mean: 8, prior_stddev: 2}
+          - {game_id: 1, team_id: 1, athlete_id: 2, points: 25, minutes: 30, prior_games: 8, points_z: 2.7, prior_mean: 8, prior_stddev: 2}
+          - {game_id: 1, team_id: 1, athlete_id: 3, points: 25, minutes: 30, prior_games: 8, points_z: 2.8, prior_mean: 8, prior_stddev: 2}
+          - {game_id: 1, team_id: 1, athlete_id: 4, points: 25, minutes: 30, prior_games: 8, points_z: 2.9, prior_mean: 8, prior_stddev: 2}
+          - {game_id: 1, team_id: 1, athlete_id: 5, points: 25, minutes: 30, prior_games: 8, points_z: 3.0, prior_mean: 8, prior_stddev: 2}
+          - {game_id: 1, team_id: 1, athlete_id: 6, points: 25, minutes: 30, prior_games: 8, points_z: 3.1, prior_mean: 8, prior_stddev: 2}
+          - {game_id: 1, team_id: 1, athlete_id: 7, points: 25, minutes: 30, prior_games: 8, points_z: 3.2, prior_mean: 8, prior_stddev: 2}
+          - {game_id: 1, team_id: 1, athlete_id: 8, points: 25, minutes: 30, prior_games: 8, points_z: 3.3, prior_mean: 8, prior_stddev: 2}
+          - {game_id: 1, team_id: 1, athlete_id: 9, points: 25, minutes: 30, prior_games: 8, points_z: 3.4, prior_mean: 8, prior_stddev: 2}
+          - {game_id: 1, team_id: 1, athlete_id: 10, points: 25, minutes: 30, prior_games: 8, points_z: 3.5, prior_mean: 8, prior_stddev: 2}
+          - {game_id: 1, team_id: 1, athlete_id: 11, points: 25, minutes: 30, prior_games: 8, points_z: 3.6, prior_mean: 8, prior_stddev: 2}
+      - input: ref('mart_validated_player_games')
+        rows:
+          - {game_id: 1, team_id: 1, athlete_id: 1, player_name: P1, is_home: true, opponent: B}
+          - {game_id: 1, team_id: 1, athlete_id: 2, player_name: P2, is_home: true, opponent: B}
+          - {game_id: 1, team_id: 1, athlete_id: 3, player_name: P3, is_home: true, opponent: B}
+          - {game_id: 1, team_id: 1, athlete_id: 4, player_name: P4, is_home: true, opponent: B}
+          - {game_id: 1, team_id: 1, athlete_id: 5, player_name: P5, is_home: true, opponent: B}
+          - {game_id: 1, team_id: 1, athlete_id: 6, player_name: P6, is_home: true, opponent: B}
+          - {game_id: 1, team_id: 1, athlete_id: 7, player_name: P7, is_home: true, opponent: B}
+          - {game_id: 1, team_id: 1, athlete_id: 8, player_name: P8, is_home: true, opponent: B}
+          - {game_id: 1, team_id: 1, athlete_id: 9, player_name: P9, is_home: true, opponent: B}
+          - {game_id: 1, team_id: 1, athlete_id: 10, player_name: P10, is_home: true, opponent: B}
+          - {game_id: 1, team_id: 1, athlete_id: 11, player_name: P11, is_home: true, opponent: B}
+      - input: ref('mart_validated_games')
+        rows:
+          - {game_id: 1, status: final, game_kind: regular, game_date_local: '2026-12-12', home_team: A, away_team: B}
+    expect:
+      rows:
+        - {athlete_id: 2}
+        - {athlete_id: 3}
+        - {athlete_id: 4}
+        - {athlete_id: 5}
+        - {athlete_id: 6}
+        - {athlete_id: 7}
+        - {athlete_id: 8}
+        - {athlete_id: 9}
+        - {athlete_id: 10}
+        - {athlete_id: 11}
+
   - name: ranking_moves_across_a_holiday_gap_entered_dropped_and_moved
     description: FR-37. Polls published 2025-12-22 and, after the holiday, 2026-01-05 (14 days). A team up two places, one that entered, one that dropped out.
     model: int_ranking_moves

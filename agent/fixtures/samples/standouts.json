@@ -1,0 +1,530 @@
+[
+ {
+  "series": "standouts",
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "v1",
+  "outcome": "queued",
+  "action": "queue_post",
+  "decision": {
+   "stories": [
+    {
+     "id": "u-375749",
+     "why": "Largest spread upset in the finalists, decided by a field goal."
+    },
+    {
+     "id": "p-373143-279-334",
+     "why": "40-point game against Alabama, far above his season average."
+    },
+    {
+     "id": "p-375725-95-1491",
+     "why": "Biggest jump over his own average (highest points_z): 30 points vs a season average near 6.6."
+    }
+   ],
+   "attempts": 1,
+   "post_id": "b84c8064-ec54-4a0e-a480-f6f929f50923"
+  },
+  "evidence": {
+   "gate": {
+    "series": "standouts",
+    "mart": "mart_standout_games",
+    "status": "ok",
+    "rule": null,
+    "detail": null,
+    "daily_run_ds": "2026-12-14",
+    "daily_run_age_h": 9.5,
+    "quarantine_share_pct": 0.145,
+    "max_quarantine_share_pct": 2.0,
+    "mart_age_h": 0.1
+   },
+   "candidate_ids": [
+    "p-375725-95-1491",
+    "p-373143-279-334",
+    "p-375792-75-2801",
+    "p-373116-236-383",
+    "p-373105-26-4083",
+    "p-378221-199-231379",
+    "p-373102-161-200391",
+    "p-378238-119-199694",
+    "p-375748-186-231314",
+    "p-375746-356-14165",
+    "u-375749",
+    "u-373131",
+    "u-375866",
+    "u-375844",
+    "u-375755",
+    "u-375805",
+    "u-375728",
+    "u-375742",
+    "u-375869",
+    "u-373115"
+   ],
+   "rejections": [],
+   "post_text": "Week's jolts: California Baptist beat Utah 80-77 on Dec. 9 as a 13.5-point underdog. Keyshawn Hall dropped 40 on Alabama on Dec. 12, against an 18.1 season average. Makhai Valentine put up 30 for George Mason on Dec. 8 after averaging 6.6.",
+   "footnotes": [
+    {
+     "id": "u-375749",
+     "stat": "team_score",
+     "value": "80"
+    },
+    {
+     "id": "u-375749",
+     "stat": "opponent_score",
+     "value": "77"
+    },
+    {
+     "id": "u-375749",
+     "stat": "game_date_local",
+     "value": "2026-12-09"
+    },
+    {
+     "id": "u-375749",
+     "stat": "spread",
+     "value": "13.5"
+    },
+    {
+     "id": "p-373143-279-334",
+     "stat": "points",
+     "value": "40"
+    },
+    {
+     "id": "p-373143-279-334",
+     "stat": "game_date_local",
+     "value": "2026-12-12"
+    },
+    {
+     "id": "p-373143-279-334",
+     "stat": "season_avg_before",
+     "value": "18.09"
+    },
+    {
+     "id": "p-375725-95-1491",
+     "stat": "points",
+     "value": "30"
+    },
+    {
+     "id": "p-375725-95-1491",
+     "stat": "game_date_local",
+     "value": "2026-12-08"
+    },
+    {
+     "id": "p-375725-95-1491",
+     "stat": "season_avg_before",
+     "value": "6.555"
+    }
+   ]
+  },
+  "tokens_in": 3931,
+  "tokens_out": 1575,
+  "post_len": 239
+ },
+ {
+  "series": "standouts",
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "v1",
+  "outcome": "queued",
+  "action": "queue_post",
+  "decision": {
+   "stories": [
+    {
+     "id": "u-375866",
+     "why": "Biggest underdog result among the unused rows with a clear margin: LSU beat Houston as a 10.5-point underdog."
+    },
+    {
+     "id": "p-373116-236-383",
+     "why": "Role player Jack Benter scored 28 against Tennessee, far above his 6.181 season average."
+    }
+   ],
+   "attempts": 1,
+   "post_id": "4dd75b9c-eb3c-49b2-8504-f21217c581e4"
+  },
+  "evidence": {
+   "gate": {
+    "series": "standouts",
+    "mart": "mart_standout_games",
+    "status": "ok",
+    "rule": null,
+    "detail": null,
+    "daily_run_ds": "2026-12-14",
+    "daily_run_age_h": 9.5,
+    "quarantine_share_pct": 0.145,
+    "max_quarantine_share_pct": 2.0,
+    "mart_age_h": 0.1
+   },
+   "candidate_ids": [
+    "p-375725-95-1491",
+    "p-373143-279-334",
+    "p-375792-75-2801",
+    "p-373116-236-383",
+    "p-373105-26-4083",
+    "p-378221-199-231379",
+    "p-373102-161-200391",
+    "p-378238-119-199694",
+    "p-375748-186-231314",
+    "p-375746-356-14165",
+    "u-375749",
+    "u-373131",
+    "u-375866",
+    "u-375844",
+    "u-375755",
+    "u-375805",
+    "u-375728",
+    "u-375742",
+    "u-375869",
+    "u-373115"
+   ],
+   "rejections": [],
+   "post_text": "LSU was a 10.5-point underdog against Houston on Dec. 13 and won 76-63. Nobody told the Tigers they were supposed to lose.\n\nAlso this week: Purdue's Jack Benter dropped 28 on Tennessee on Dec. 11. He had averaged 6.2 points through 11 games.",
+   "footnotes": [
+    {
+     "id": "u-375866",
+     "stat": "spread",
+     "value": "10.5"
+    },
+    {
+     "id": "u-375866",
+     "stat": "game_date_local",
+     "value": "2026-12-13"
+    },
+    {
+     "id": "u-375866",
+     "stat": "team_score",
+     "value": "76"
+    },
+    {
+     "id": "u-375866",
+     "stat": "opponent_score",
+     "value": "63"
+    },
+    {
+     "id": "p-373116-236-383",
+     "stat": "points",
+     "value": "28"
+    },
+    {
+     "id": "p-373116-236-383",
+     "stat": "game_date_local",
+     "value": "2026-12-11"
+    },
+    {
+     "id": "p-373116-236-383",
+     "stat": "season_avg_before",
+     "value": "6.181"
+    },
+    {
+     "id": "p-373116-236-383",
+     "stat": "prior_games",
+     "value": "11"
+    }
+   ]
+  },
+  "tokens_in": 3991,
+  "tokens_out": 1109,
+  "post_len": 241
+ },
+ {
+  "series": "standouts",
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "v1",
+  "outcome": "queued",
+  "action": "queue_post",
+  "decision": {
+   "stories": [
+    {
+     "id": "p-375792-75-2801",
+     "why": "Big jump over season average: 26 points against a 5.9 average, a different player from earlier samples."
+    },
+    {
+     "id": "u-373131",
+     "why": "Underdog upset with the largest spread among unused upset rows, decided by a narrow margin."
+    }
+   ],
+   "attempts": 1,
+   "post_id": "fb9c9048-fa1c-400d-8548-7a188035101f"
+  },
+  "evidence": {
+   "gate": {
+    "series": "standouts",
+    "mart": "mart_standout_games",
+    "status": "ok",
+    "rule": null,
+    "detail": null,
+    "daily_run_ds": "2026-12-14",
+    "daily_run_age_h": 9.5,
+    "quarantine_share_pct": 0.145,
+    "max_quarantine_share_pct": 2.0,
+    "mart_age_h": 0.1
+   },
+   "candidate_ids": [
+    "p-375725-95-1491",
+    "p-373143-279-334",
+    "p-375792-75-2801",
+    "p-373116-236-383",
+    "p-373105-26-4083",
+    "p-378221-199-231379",
+    "p-373102-161-200391",
+    "p-378238-119-199694",
+    "p-375748-186-231314",
+    "p-375746-356-14165",
+    "u-375749",
+    "u-373131",
+    "u-375866",
+    "u-375844",
+    "u-375755",
+    "u-375805",
+    "u-375728",
+    "u-375742",
+    "u-375869",
+    "u-373115"
+   ],
+   "rejections": [],
+   "post_text": "Dec. 12: East Tennessee State's Maki Johnson, averaging 5.9 points over 9 games, dropped 26 on Jacksonville State in 34 minutes. Same day, Central Arkansas beat Colorado 72-70 as an 11.25-point underdog. Somebody forgot to tell them the spread.",
+   "footnotes": [
+    {
+     "id": "p-375792-75-2801",
+     "stat": "game_date_local",
+     "value": "2026-12-12"
+    },
+    {
+     "id": "p-375792-75-2801",
+     "stat": "season_avg_before",
+     "value": "5.888"
+    },
+    {
+     "id": "p-375792-75-2801",
+     "stat": "prior_games",
+     "value": "9"
+    },
+    {
+     "id": "p-375792-75-2801",
+     "stat": "points",
+     "value": "26"
+    },
+    {
+     "id": "p-375792-75-2801",
+     "stat": "minutes",
+     "value": "34"
+    },
+    {
+     "id": "u-373131",
+     "stat": "team_score",
+     "value": "72"
+    },
+    {
+     "id": "u-373131",
+     "stat": "opponent_score",
+     "value": "70"
+    },
+    {
+     "id": "u-373131",
+     "stat": "spread",
+     "value": "11.25"
+    }
+   ]
+  },
+  "tokens_in": 4005,
+  "tokens_out": 1364,
+  "post_len": 244
+ },
+ {
+  "series": "standouts",
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "v1",
+  "outcome": "queued",
+  "action": "queue_post",
+  "decision": {
+   "stories": [
+    {
+     "id": "p-375746-356-14165",
+     "why": "Wofford's Evan Ramsey scored 34 against a season average of about 9.7, a big jump from a role-player baseline."
+    },
+    {
+     "id": "p-378221-199-231379",
+     "why": "Duor Duor scored 21 for North Carolina Central against a season average of about 3.1."
+    },
+    {
+     "id": "u-375742",
+     "why": "Rutgers beat Michigan 83-73 as a 7.25-point underdog, a clear upset to round out the post."
+    }
+   ],
+   "attempts": 1,
+   "post_id": "54c9a430-146b-413d-9e73-da1adcca7c13"
+  },
+  "evidence": {
+   "gate": {
+    "series": "standouts",
+    "mart": "mart_standout_games",
+    "status": "ok",
+    "rule": null,
+    "detail": null,
+    "daily_run_ds": "2026-12-14",
+    "daily_run_age_h": 9.5,
+    "quarantine_share_pct": 0.145,
+    "max_quarantine_share_pct": 2.0,
+    "mart_age_h": 0.1
+   },
+   "candidate_ids": [
+    "p-375725-95-1491",
+    "p-373143-279-334",
+    "p-375792-75-2801",
+    "p-373116-236-383",
+    "p-373105-26-4083",
+    "p-378221-199-231379",
+    "p-373102-161-200391",
+    "p-378238-119-199694",
+    "p-375748-186-231314",
+    "p-375746-356-14165",
+    "u-375749",
+    "u-373131",
+    "u-375866",
+    "u-375844",
+    "u-375755",
+    "u-375805",
+    "u-375728",
+    "u-375742",
+    "u-375869",
+    "u-373115"
+   ],
+   "rejections": [],
+   "post_text": "Role players took over. Wofford's Evan Ramsey dropped 34 on Georgia Southern after averaging 9.7 a game. North Carolina Central's Duor Duor hit 21 against Drake, up from 3.1 a game. And Rutgers beat Michigan 83-73 as a 7.25-point underdog.",
+   "footnotes": [
+    {
+     "id": "p-375746-356-14165",
+     "stat": "points",
+     "value": "34"
+    },
+    {
+     "id": "p-375746-356-14165",
+     "stat": "season_avg_before",
+     "value": "9.666"
+    },
+    {
+     "id": "p-378221-199-231379",
+     "stat": "points",
+     "value": "21"
+    },
+    {
+     "id": "p-378221-199-231379",
+     "stat": "season_avg_before",
+     "value": "3.142"
+    },
+    {
+     "id": "u-375742",
+     "stat": "team_score",
+     "value": "83"
+    },
+    {
+     "id": "u-375742",
+     "stat": "opponent_score",
+     "value": "73"
+    },
+    {
+     "id": "u-375742",
+     "stat": "spread",
+     "value": "7.25"
+    }
+   ]
+  },
+  "tokens_in": 4020,
+  "tokens_out": 1357,
+  "post_len": 239
+ },
+ {
+  "series": "standouts",
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "v1",
+  "outcome": "queued",
+  "action": "queue_post",
+  "decision": {
+   "stories": [
+    {
+     "id": "p-378238-119-199694",
+     "why": "Klabo scored 30 against a season average of about 10.4, a big jump over his own norm and not used in earlier samples."
+    },
+    {
+     "id": "u-375755",
+     "why": "Weber State beat Washington State 76-75 as an 8.5-point underdog. One-point finish, unused in earlier samples."
+    }
+   ],
+   "attempts": 1,
+   "post_id": "ac3b3aaf-0372-480f-b4b9-c2ac96a604ac"
+  },
+  "evidence": {
+   "gate": {
+    "series": "standouts",
+    "mart": "mart_standout_games",
+    "status": "ok",
+    "rule": null,
+    "detail": null,
+    "daily_run_ds": "2026-12-14",
+    "daily_run_age_h": 9.5,
+    "quarantine_share_pct": 0.145,
+    "max_quarantine_share_pct": 2.0,
+    "mart_age_h": 0.1
+   },
+   "candidate_ids": [
+    "p-375725-95-1491",
+    "p-373143-279-334",
+    "p-375792-75-2801",
+    "p-373116-236-383",
+    "p-373105-26-4083",
+    "p-378221-199-231379",
+    "p-373102-161-200391",
+    "p-378238-119-199694",
+    "p-375748-186-231314",
+    "p-375746-356-14165",
+    "u-375749",
+    "u-373131",
+    "u-375866",
+    "u-375844",
+    "u-375755",
+    "u-375805",
+    "u-375728",
+    "u-375742",
+    "u-375869",
+    "u-373115"
+   ],
+   "rejections": [],
+   "post_text": "Mason Klabo dropped 30 on North Dakota State on Dec. 13. Illinois State's guard had been averaging 10.4. Earlier that week, on Dec. 9, Weber State edged Washington State 76-75 as an 8.5-point underdog. One point, and the bracket-busters took it.",
+   "footnotes": [
+    {
+     "id": "p-378238-119-199694",
+     "stat": "points",
+     "value": "30"
+    },
+    {
+     "id": "p-378238-119-199694",
+     "stat": "game_date_local",
+     "value": "2026-12-13"
+    },
+    {
+     "id": "p-378238-119-199694",
+     "stat": "season_avg_before",
+     "value": "10.444"
+    },
+    {
+     "id": "u-375755",
+     "stat": "game_date_local",
+     "value": "2026-12-09"
+    },
+    {
+     "id": "u-375755",
+     "stat": "team_score",
+     "value": "76"
+    },
+    {
+     "id": "u-375755",
+     "stat": "opponent_score",
+     "value": "75"
+    },
+    {
+     "id": "u-375755",
+     "stat": "spread",
+     "value": "8.5"
+    }
+   ]
+  },
+  "tokens_in": 4045,
+  "tokens_out": 1167,
+  "post_len": 245
+ }
+]

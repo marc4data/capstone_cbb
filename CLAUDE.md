@@ -113,6 +113,11 @@ streamlit run app/streamlit_app.py
   calls, Iceberg writes) is logged with the same four fields; DAG files only wire tasks.
 - Commit messages start with the requirement id(s): `FR-06: WAP audit on daily load`.
 
+- **Estimating a round's run time** (R-036): estimate from the measured clock lines of earlier rounds, not from
+  the size of the prompt. Measured so far: code, dbt and config rounds with no long job take 10–25 minutes
+  (R-020 23 min, R-030 13, R-033 10); rounds whose body is a large load or a first full build take hours (R-006
+  5:32, R-007 6:17). Give the estimate by type and name the long job if there is one.
+
 ## Definition of done (every round)
 
 1. The requirement's acceptance criterion in `REQUIREMENTS.md` is met and shown with evidence: a

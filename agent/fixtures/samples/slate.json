@@ -1,0 +1,447 @@
+[
+ {
+  "series": "slate",
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "v1",
+  "outcome": "queued",
+  "action": "queue_post",
+  "decision": {
+   "stories": [
+    {
+     "id": "373229",
+     "why": "No. 1 Houston in a neutral-site game, anchors the Dec. 20 slate"
+    },
+    {
+     "id": "376066",
+     "why": "Slate rank 1: ranked Virginia vs. UConn at a neutral site"
+    },
+    {
+     "id": "373224",
+     "why": "No. 2 Illinois vs. Missouri, neutral site, prime-time cap to the day"
+    }
+   ],
+   "attempts": 1,
+   "post_id": "2ffdc578-2936-449f-908e-b67cd4447071"
+  },
+  "evidence": {
+   "gate": {
+    "series": "slate",
+    "mart": "mart_weekend_slate",
+    "status": "ok",
+    "rule": null,
+    "detail": null,
+    "daily_run_ds": "2026-12-14",
+    "daily_run_age_h": 9.6,
+    "quarantine_share_pct": 0.145,
+    "max_quarantine_share_pct": 2.0,
+    "mart_age_h": 0.0
+   },
+   "candidate_ids": [
+    "376066",
+    "373224",
+    "376025",
+    "373229",
+    "373183",
+    "376014",
+    "376034",
+    "376046",
+    "373220",
+    "373216"
+   ],
+   "rejections": [],
+   "post_text": "Dec. 20 is stacked, all on neutral floors: No. 1 Houston vs. Florida State, 1 p.m. ET, ESPN2. No. 11 Virginia vs. No. 20 UConn, 3 p.m. ET, ESPN. No. 2 Illinois vs. Missouri, 7:30 p.m. ET, ESPN2. No line yet on any of them.",
+   "footnotes": [
+    {
+     "id": "373229",
+     "stat": "game_date_local",
+     "value": "2026-12-20"
+    },
+    {
+     "id": "373229",
+     "stat": "away_ap_rank",
+     "value": "1"
+    },
+    {
+     "id": "373229",
+     "stat": "tipoff_local",
+     "value": "2026-12-20T13:00:00"
+    },
+    {
+     "id": "376066",
+     "stat": "away_ap_rank",
+     "value": "11"
+    },
+    {
+     "id": "376066",
+     "stat": "home_ap_rank",
+     "value": "20"
+    },
+    {
+     "id": "376066",
+     "stat": "tipoff_local",
+     "value": "2026-12-20T15:00:00"
+    },
+    {
+     "id": "373224",
+     "stat": "away_ap_rank",
+     "value": "2"
+    },
+    {
+     "id": "373224",
+     "stat": "tipoff_local",
+     "value": "2026-12-20T19:30:00"
+    }
+   ]
+  },
+  "tokens_in": 2777,
+  "tokens_out": 1381,
+  "post_len": 222
+ },
+ {
+  "series": "slate",
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "v1",
+  "outcome": "queued",
+  "action": "queue_post",
+  "decision": {
+   "stories": [
+    {
+     "id": "373220",
+     "why": "Ranked home-listed team Kansas in a neutral-site game on CBS, midday tip."
+    },
+    {
+     "id": "376034",
+     "why": "No. 4 Michigan State vs. Gonzaga on neutral floor, CBS, pairs with the Kansas game as a doubleheader."
+    }
+   ],
+   "attempts": 1,
+   "post_id": "3be0b06e-9cfa-44d5-8d19-58fd230a9479"
+  },
+  "evidence": {
+   "gate": {
+    "series": "slate",
+    "mart": "mart_weekend_slate",
+    "status": "ok",
+    "rule": null,
+    "detail": null,
+    "daily_run_ds": "2026-12-14",
+    "daily_run_age_h": 9.6,
+    "quarantine_share_pct": 0.145,
+    "max_quarantine_share_pct": 2.0,
+    "mart_age_h": 0.0
+   },
+   "candidate_ids": [
+    "376066",
+    "373224",
+    "376025",
+    "373229",
+    "373183",
+    "376014",
+    "376034",
+    "376046",
+    "373220",
+    "373216"
+   ],
+   "rejections": [],
+   "post_text": "CBS doubleheader on Dec. 19: No. 5 Kansas vs. Ohio State at 12 p.m. ET, then No. 4 Michigan State vs. Gonzaga at 5 p.m. ET. Both are on neutral floors, and there's no line yet on either. Clear the afternoon.",
+   "footnotes": [
+    {
+     "id": "373220",
+     "stat": "game_date_local",
+     "value": "2026-12-19"
+    },
+    {
+     "id": "373220",
+     "stat": "home_ap_rank",
+     "value": "5"
+    },
+    {
+     "id": "373220",
+     "stat": "tipoff_local",
+     "value": "2026-12-19T12:00:00"
+    },
+    {
+     "id": "376034",
+     "stat": "home_ap_rank",
+     "value": "4"
+    },
+    {
+     "id": "376034",
+     "stat": "tipoff_local",
+     "value": "2026-12-19T17:00:00"
+    }
+   ]
+  },
+  "tokens_in": 2825,
+  "tokens_out": 1118,
+  "post_len": 207
+ },
+ {
+  "series": "slate",
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "v1",
+  "outcome": "queued",
+  "action": "queue_post",
+  "decision": {
+   "stories": [
+    {
+     "id": "373183",
+     "why": "Ranked Indiana hosts Missouri in a true home game on FS1; opens the weekend."
+    },
+    {
+     "id": "373216",
+     "why": "Ranked Arizona meets Arkansas at a neutral site on ESPN."
+    },
+    {
+     "id": "376014",
+     "why": "No. 7 St. John's hosts DePaul in the late Saturday slot on Peacock."
+    }
+   ],
+   "attempts": 1,
+   "post_id": "ac79c04a-0a30-42ca-8337-c75737c8135d"
+  },
+  "evidence": {
+   "gate": {
+    "series": "slate",
+    "mart": "mart_weekend_slate",
+    "status": "ok",
+    "rule": null,
+    "detail": null,
+    "daily_run_ds": "2026-12-14",
+    "daily_run_age_h": 9.6,
+    "quarantine_share_pct": 0.145,
+    "max_quarantine_share_pct": 2.0,
+    "mart_age_h": 0.0
+   },
+   "candidate_ids": [
+    "376066",
+    "373224",
+    "376025",
+    "373229",
+    "373183",
+    "376014",
+    "376034",
+    "376046",
+    "373220",
+    "373216"
+   ],
+   "rejections": [],
+   "post_text": "Weekend watch list, no line yet on any of these:\n\nDec. 18, 5:30 p.m. ET: No. 15 Indiana hosts Missouri on FS1.\n\nDec. 19, 6:30 p.m. ET: No. 13 Arizona vs. Arkansas on ESPN.\n\nDec. 19, 8:30 p.m. ET: No. 7 St. John's hosts DePaul on Peacock.",
+   "footnotes": [
+    {
+     "id": "373183",
+     "stat": "game_date_local",
+     "value": "2026-12-18"
+    },
+    {
+     "id": "373183",
+     "stat": "tipoff_local",
+     "value": "2026-12-18T17:30:00"
+    },
+    {
+     "id": "373183",
+     "stat": "home_ap_rank",
+     "value": "15"
+    },
+    {
+     "id": "373216",
+     "stat": "game_date_local",
+     "value": "2026-12-19"
+    },
+    {
+     "id": "373216",
+     "stat": "tipoff_local",
+     "value": "2026-12-19T18:30:00"
+    },
+    {
+     "id": "373216",
+     "stat": "home_ap_rank",
+     "value": "13"
+    },
+    {
+     "id": "376014",
+     "stat": "game_date_local",
+     "value": "2026-12-19"
+    },
+    {
+     "id": "376014",
+     "stat": "tipoff_local",
+     "value": "2026-12-19T20:30:00"
+    },
+    {
+     "id": "376014",
+     "stat": "home_ap_rank",
+     "value": "7"
+    }
+   ]
+  },
+  "tokens_in": 2833,
+  "tokens_out": 1361,
+  "post_len": 237
+ },
+ {
+  "series": "slate",
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "v1",
+  "outcome": "queued",
+  "action": "queue_post",
+  "decision": {
+   "stories": [
+    {
+     "id": "376025",
+     "why": "Ranked home team (Ole Miss) in a true home game, an evening tip on ESPNU; different from rows already used."
+    },
+    {
+     "id": "376046",
+     "why": "Ranked BYU in a neutral-site late-night game, giving a second-wave option to the slate."
+    }
+   ],
+   "attempts": 1,
+   "post_id": "f031c594-ab3a-4cc1-839e-cbd5feb6f46b"
+  },
+  "evidence": {
+   "gate": {
+    "series": "slate",
+    "mart": "mart_weekend_slate",
+    "status": "ok",
+    "rule": null,
+    "detail": null,
+    "daily_run_ds": "2026-12-14",
+    "daily_run_age_h": 9.6,
+    "quarantine_share_pct": 0.145,
+    "max_quarantine_share_pct": 2.0,
+    "mart_age_h": 0.0
+   },
+   "candidate_ids": [
+    "376066",
+    "373224",
+    "376025",
+    "373229",
+    "373183",
+    "376014",
+    "376034",
+    "376046",
+    "373220",
+    "373216"
+   ],
+   "rejections": [],
+   "post_text": "Weekend watch list, Dec. 19: No. 21 Ole Miss hosts NC State at 7 p.m. ET on ESPNU. Then night owls get San Diego State vs. No. 19 BYU at 10 p.m. ET on USA Net. No line yet on either game.",
+   "footnotes": [
+    {
+     "id": "376025",
+     "stat": "game_date_local",
+     "value": "2026-12-19"
+    },
+    {
+     "id": "376025",
+     "stat": "home_ap_rank",
+     "value": "21"
+    },
+    {
+     "id": "376025",
+     "stat": "tipoff_local",
+     "value": "2026-12-19T19:00:00"
+    },
+    {
+     "id": "376046",
+     "stat": "away_ap_rank",
+     "value": "19"
+    },
+    {
+     "id": "376046",
+     "stat": "tipoff_local",
+     "value": "2026-12-19T22:00:00"
+    }
+   ]
+  },
+  "tokens_in": 2845,
+  "tokens_out": 1017,
+  "post_len": 187
+ },
+ {
+  "series": "slate",
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "v1",
+  "outcome": "queued",
+  "action": "queue_post",
+  "decision": {
+   "stories": [
+    {
+     "id": "373229",
+     "why": "No. 1 Houston (AP) vs. Florida State at a neutral site, Dec. 20 early window."
+    },
+    {
+     "id": "373224",
+     "why": "No. 2 Illinois (AP) vs. Missouri at a neutral site, Dec. 20 night game. Pairing the AP's No. 1 and No. 2 is a new angle."
+    }
+   ],
+   "attempts": 2,
+   "post_id": "e4fe89d0-9b74-4e4c-bc20-3b513b227a0e"
+  },
+  "evidence": {
+   "gate": {
+    "series": "slate",
+    "mart": "mart_weekend_slate",
+    "status": "ok",
+    "rule": null,
+    "detail": null,
+    "daily_run_ds": "2026-12-14",
+    "daily_run_age_h": 9.6,
+    "quarantine_share_pct": 0.145,
+    "max_quarantine_share_pct": 2.0,
+    "mart_age_h": 0.0
+   },
+   "candidate_ids": [
+    "376066",
+    "373224",
+    "376025",
+    "373229",
+    "373183",
+    "376014",
+    "376034",
+    "376046",
+    "373220",
+    "373216"
+   ],
+   "rejections": [
+    {
+     "post_text": "Dec. 20 brings the top two teams in the AP poll. No. 1 Houston vs. Florida State tips at 1 p.m. ET on ESPN2. Then No. 2 Illinois vs. Missouri goes at 7:30 p.m. ET, also on ESPN2. No line yet on either one.",
+     "reasons": [
+      "write numbers as digits, not 'two'"
+     ]
+    }
+   ],
+   "post_text": "Dec. 20 brings the AP's No. 1 and No. 2 teams. No. 1 Houston vs. Florida State tips at 1 p.m. ET on ESPN2. Then No. 2 Illinois vs. Missouri goes at 7:30 p.m. ET, also on ESPN2. No line yet on either one.",
+   "footnotes": [
+    {
+     "id": "373229",
+     "stat": "game_date_local",
+     "value": "2026-12-20"
+    },
+    {
+     "id": "373229",
+     "stat": "away_ap_rank",
+     "value": "1"
+    },
+    {
+     "id": "373229",
+     "stat": "tipoff_local",
+     "value": "2026-12-20T13:00:00"
+    },
+    {
+     "id": "373224",
+     "stat": "away_ap_rank",
+     "value": "2"
+    },
+    {
+     "id": "373224",
+     "stat": "tipoff_local",
+     "value": "2026-12-20T19:30:00"
+    }
+   ]
+  },
+  "tokens_in": 7066,
+  "tokens_out": 1834,
+  "post_len": 203
+ }
+]

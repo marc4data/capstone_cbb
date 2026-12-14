@@ -1,0 +1,550 @@
+[
+ {
+  "series": "leaders",
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "v1",
+  "outcome": "queued",
+  "action": "queue_post",
+  "decision": {
+   "stories": [
+    {
+     "id": "points_per_game:200860",
+     "why": "Scoring leader, with only a sliver separating the top players."
+    },
+    {
+     "id": "points_per_game:342",
+     "why": "Second in scoring, just behind the leader."
+    },
+    {
+     "id": "points_per_game:198112",
+     "why": "Third in scoring, in fewer games."
+    },
+    {
+     "id": "assists_per_game:2474",
+     "why": "Assist leader at 9 per game."
+    },
+    {
+     "id": "assists_per_game:5482",
+     "why": "Close second in assists."
+    }
+   ],
+   "attempts": 2,
+   "post_id": "ada6c8c6-3cb1-4e6e-83ac-ddfd5206ce01"
+  },
+  "evidence": {
+   "gate": {
+    "series": "leaders",
+    "mart": "mart_stat_leaders",
+    "status": "ok",
+    "rule": null,
+    "detail": null,
+    "daily_run_ds": "2026-12-14",
+    "daily_run_age_h": 9.5,
+    "quarantine_share_pct": 0.145,
+    "max_quarantine_share_pct": 2.0,
+    "mart_age_h": 0.1
+   },
+   "candidate_ids": [
+    "assists_per_game:2474",
+    "assists_per_game:5482",
+    "assists_per_game:6436",
+    "points_per_game:200860",
+    "points_per_game:342",
+    "points_per_game:198112",
+    "rebounds_per_game:3549",
+    "rebounds_per_game:216313",
+    "rebounds_per_game:5710",
+    "threes_made_per_game:1298",
+    "threes_made_per_game:2862",
+    "threes_made_per_game:202225",
+    "true_shooting_pct:307",
+    "true_shooting_pct:7686",
+    "true_shooting_pct:809"
+   ],
+   "rejections": [
+    {
+     "post_text": "The scoring chart is a three-way squeeze. New Mexico's Jake Hall leads at 27.3 points per game through 9 games. UCF's Dior Johnson is at 27, and Austin Peay's Zyree Collins is at 26.6.\n\nAssists are just as tight: Michigan State's Jeremy Fears Jr. averages 9, with TCU's Brock Harding at 8.8.",
+     "reasons": [
+      "the post is 291 characters, over the limit of 280",
+      "write numbers as digits, not 'three'"
+     ]
+    }
+   ],
+   "post_text": "The scoring chart is a tight squeeze. New Mexico's Jake Hall leads at 27.3 points per game through 9 games. UCF's Dior Johnson is at 27, and Austin Peay's Zyree Collins is at 26.6.\n\nAssists: Michigan State's Jeremy Fears Jr. averages 9, with TCU's Brock Harding at 8.8.",
+   "footnotes": [
+    {
+     "id": "points_per_game:200860",
+     "stat": "leader_rank",
+     "value": "1"
+    },
+    {
+     "id": "points_per_game:200860",
+     "stat": "value",
+     "value": "27.333"
+    },
+    {
+     "id": "points_per_game:200860",
+     "stat": "games",
+     "value": "9"
+    },
+    {
+     "id": "points_per_game:342",
+     "stat": "value",
+     "value": "27"
+    },
+    {
+     "id": "points_per_game:198112",
+     "stat": "value",
+     "value": "26.571"
+    },
+    {
+     "id": "assists_per_game:2474",
+     "stat": "value",
+     "value": "9"
+    },
+    {
+     "id": "assists_per_game:5482",
+     "stat": "value",
+     "value": "8.818"
+    }
+   ]
+  },
+  "tokens_in": 7014,
+  "tokens_out": 1797,
+  "post_len": 269
+ },
+ {
+  "series": "leaders",
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "v1",
+  "outcome": "queued",
+  "action": "queue_post",
+  "decision": {
+   "stories": [
+    {
+     "id": "threes_made_per_game:1298",
+     "why": "Co-leader in threes made per game"
+    },
+    {
+     "id": "threes_made_per_game:2862",
+     "why": "Co-leader, tied at the same value"
+    },
+    {
+     "id": "threes_made_per_game:202225",
+     "why": "Close behind the leaders"
+    },
+    {
+     "id": "true_shooting_pct:307",
+     "why": "Leads the country in true shooting, a different angle from scoring and assists"
+    }
+   ],
+   "attempts": 2,
+   "post_id": "1780eac6-5c1d-4bf0-9802-cec5b3f93170"
+  },
+  "evidence": {
+   "gate": {
+    "series": "leaders",
+    "mart": "mart_stat_leaders",
+    "status": "ok",
+    "rule": null,
+    "detail": null,
+    "daily_run_ds": "2026-12-14",
+    "daily_run_age_h": 9.5,
+    "quarantine_share_pct": 0.145,
+    "max_quarantine_share_pct": 2.0,
+    "mart_age_h": 0.1
+   },
+   "candidate_ids": [
+    "assists_per_game:2474",
+    "assists_per_game:5482",
+    "assists_per_game:6436",
+    "points_per_game:200860",
+    "points_per_game:342",
+    "points_per_game:198112",
+    "rebounds_per_game:3549",
+    "rebounds_per_game:216313",
+    "rebounds_per_game:5710",
+    "threes_made_per_game:1298",
+    "threes_made_per_game:2862",
+    "threes_made_per_game:202225",
+    "true_shooting_pct:307",
+    "true_shooting_pct:7686",
+    "true_shooting_pct:809"
+   ],
+   "rejections": [
+    {
+     "post_text": "Two snipers, one spot atop the threes board: Georgia State's Jaden Jackson and NC State's Paul McNeil Jr. share the lead at 4.1 made per game. Creighton's Wes Enis is close behind at 3.9. And Michigan's J.P. Estrella leads true shooting at 78.1%.",
+     "reasons": [
+      "write numbers as digits, not 'Two'"
+     ]
+    }
+   ],
+   "post_text": "Snipers share the top spot on the threes board: Georgia State's Jaden Jackson and NC State's Paul McNeil Jr. lead at 4.1 made per game. Creighton's Wes Enis is close behind at 3.9. And Michigan's J.P. Estrella leads true shooting at 78.1%.",
+   "footnotes": [
+    {
+     "id": "threes_made_per_game:1298",
+     "stat": "leader_rank",
+     "value": "1"
+    },
+    {
+     "id": "threes_made_per_game:1298",
+     "stat": "value",
+     "value": "4.091"
+    },
+    {
+     "id": "threes_made_per_game:2862",
+     "stat": "leader_rank",
+     "value": "1"
+    },
+    {
+     "id": "threes_made_per_game:2862",
+     "stat": "value",
+     "value": "4.091"
+    },
+    {
+     "id": "threes_made_per_game:202225",
+     "stat": "value",
+     "value": "3.909"
+    },
+    {
+     "id": "true_shooting_pct:307",
+     "stat": "leader_rank",
+     "value": "1"
+    },
+    {
+     "id": "true_shooting_pct:307",
+     "stat": "value",
+     "value": "0.781"
+    }
+   ]
+  },
+  "tokens_in": 7289,
+  "tokens_out": 1893,
+  "post_len": 239
+ },
+ {
+  "series": "leaders",
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "v1",
+  "outcome": "queued",
+  "action": "queue_post",
+  "decision": {
+   "stories": [
+    {
+     "id": "rebounds_per_game:3549",
+     "why": "Rebounding leader, a fresh row not used in earlier samples"
+    },
+    {
+     "id": "rebounds_per_game:216313",
+     "why": "Rank 2 rebounder for context"
+    },
+    {
+     "id": "rebounds_per_game:5710",
+     "why": "Rank 3 rebounder for context"
+    },
+    {
+     "id": "true_shooting_pct:7686",
+     "why": "Unused efficiency row, rank 2"
+    },
+    {
+     "id": "true_shooting_pct:809",
+     "why": "Unused efficiency row, rank 3"
+    }
+   ],
+   "attempts": 1,
+   "post_id": "46faf2c5-cc18-4a68-83af-607c1970eb42"
+  },
+  "evidence": {
+   "gate": {
+    "series": "leaders",
+    "mart": "mart_stat_leaders",
+    "status": "ok",
+    "rule": null,
+    "detail": null,
+    "daily_run_ds": "2026-12-14",
+    "daily_run_age_h": 9.5,
+    "quarantine_share_pct": 0.145,
+    "max_quarantine_share_pct": 2.0,
+    "mart_age_h": 0.1
+   },
+   "candidate_ids": [
+    "assists_per_game:2474",
+    "assists_per_game:5482",
+    "assists_per_game:6436",
+    "points_per_game:200860",
+    "points_per_game:342",
+    "points_per_game:198112",
+    "rebounds_per_game:3549",
+    "rebounds_per_game:216313",
+    "rebounds_per_game:5710",
+    "threes_made_per_game:1298",
+    "threes_made_per_game:2862",
+    "threes_made_per_game:202225",
+    "true_shooting_pct:307",
+    "true_shooting_pct:7686",
+    "true_shooting_pct:809"
+   ],
+   "rejections": [],
+   "post_text": "Binghamton's Demetrius Lilley leads the nation with 13.9 rebounds a game. Portland State's Jaquay Randolph is at 12.4, UNC Wilmington's Patrick Wessler 12.3.\n\nUtah State's Dallin Hall (77.7%) and Saint Louis's Kellen Thames (77.1%) are 2-3 in true shooting.",
+   "footnotes": [
+    {
+     "id": "rebounds_per_game:3549",
+     "stat": "leader_rank",
+     "value": "1"
+    },
+    {
+     "id": "rebounds_per_game:3549",
+     "stat": "value",
+     "value": "13.889"
+    },
+    {
+     "id": "rebounds_per_game:216313",
+     "stat": "value",
+     "value": "12.444"
+    },
+    {
+     "id": "rebounds_per_game:5710",
+     "stat": "value",
+     "value": "12.3"
+    },
+    {
+     "id": "true_shooting_pct:7686",
+     "stat": "value",
+     "value": "0.777"
+    },
+    {
+     "id": "true_shooting_pct:809",
+     "stat": "value",
+     "value": "0.771"
+    },
+    {
+     "id": "true_shooting_pct:7686",
+     "stat": "leader_rank",
+     "value": "2"
+    },
+    {
+     "id": "true_shooting_pct:809",
+     "stat": "leader_rank",
+     "value": "3"
+    }
+   ]
+  },
+  "tokens_in": 3004,
+  "tokens_out": 1624,
+  "post_len": 257
+ },
+ {
+  "series": "leaders",
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "v1",
+  "outcome": "queued",
+  "action": "queue_post",
+  "decision": {
+   "stories": [
+    {
+     "id": "assists_per_game:6436",
+     "why": "Only unused finalist row; Dent is in a tight assists race."
+    },
+    {
+     "id": "assists_per_game:2474",
+     "why": "Assists leader, gives the race context for Dent."
+    },
+    {
+     "id": "assists_per_game:5482",
+     "why": "Second in assists, sits between Fears and Dent."
+    }
+   ],
+   "attempts": 2,
+   "post_id": "ef0fe4a7-cd52-4b14-85f9-a456e947d868"
+  },
+  "evidence": {
+   "gate": {
+    "series": "leaders",
+    "mart": "mart_stat_leaders",
+    "status": "ok",
+    "rule": null,
+    "detail": null,
+    "daily_run_ds": "2026-12-14",
+    "daily_run_age_h": 9.5,
+    "quarantine_share_pct": 0.145,
+    "max_quarantine_share_pct": 2.0,
+    "mart_age_h": 0.1
+   },
+   "candidate_ids": [
+    "assists_per_game:2474",
+    "assists_per_game:5482",
+    "assists_per_game:6436",
+    "points_per_game:200860",
+    "points_per_game:342",
+    "points_per_game:198112",
+    "rebounds_per_game:3549",
+    "rebounds_per_game:216313",
+    "rebounds_per_game:5710",
+    "threes_made_per_game:1298",
+    "threes_made_per_game:2862",
+    "threes_made_per_game:202225",
+    "true_shooting_pct:307",
+    "true_shooting_pct:7686",
+    "true_shooting_pct:809"
+   ],
+   "rejections": [
+    {
+     "post_text": "The assists race is tight. Michigan State's Jeremy Fears Jr. leads at 9 per game, TCU's Brock Harding is next at 8.8, and LSU's Donovan Dent is third at 8.5. All three have played 11 games, so it's a like-for-like race.",
+     "reasons": [
+      "write numbers as digits, not 'three'"
+     ]
+    }
+   ],
+   "post_text": "The assists race is tight. Michigan State's Jeremy Fears Jr. leads at 9 per game, TCU's Brock Harding is next at 8.8, and LSU's Donovan Dent is right behind at 8.5. All of them have played 11 games, so it's a like-for-like race.",
+   "footnotes": [
+    {
+     "id": "assists_per_game:2474",
+     "stat": "leader_rank",
+     "value": "1"
+    },
+    {
+     "id": "assists_per_game:2474",
+     "stat": "value",
+     "value": "9"
+    },
+    {
+     "id": "assists_per_game:5482",
+     "stat": "value",
+     "value": "8.818"
+    },
+    {
+     "id": "assists_per_game:6436",
+     "stat": "value",
+     "value": "8.455"
+    },
+    {
+     "id": "assists_per_game:6436",
+     "stat": "games",
+     "value": "11"
+    }
+   ]
+  },
+  "tokens_in": 7766,
+  "tokens_out": 2037,
+  "post_len": 228
+ },
+ {
+  "series": "leaders",
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "v1",
+  "outcome": "queued",
+  "action": "queue_post",
+  "decision": {
+   "stories": [
+    {
+     "id": "points_per_game:200860",
+     "why": "Scoring leader; tight race with the next two scorers, with very different game counts."
+    },
+    {
+     "id": "points_per_game:342",
+     "why": "Rank 2 scorer, 11 games, close behind the leader."
+    },
+    {
+     "id": "points_per_game:198112",
+     "why": "Rank 3 scorer in only 7 games."
+    },
+    {
+     "id": "rebounds_per_game:3549",
+     "why": "Rebounding leader who has played 9 of his team's 10 games."
+    }
+   ],
+   "attempts": 2,
+   "post_id": "4c3f15a1-c5bb-44e8-991d-e8686f9f1178"
+  },
+  "evidence": {
+   "gate": {
+    "series": "leaders",
+    "mart": "mart_stat_leaders",
+    "status": "ok",
+    "rule": null,
+    "detail": null,
+    "daily_run_ds": "2026-12-14",
+    "daily_run_age_h": 9.5,
+    "quarantine_share_pct": 0.145,
+    "max_quarantine_share_pct": 2.0,
+    "mart_age_h": 0.1
+   },
+   "candidate_ids": [
+    "assists_per_game:2474",
+    "assists_per_game:5482",
+    "assists_per_game:6436",
+    "points_per_game:200860",
+    "points_per_game:342",
+    "points_per_game:198112",
+    "rebounds_per_game:3549",
+    "rebounds_per_game:216313",
+    "rebounds_per_game:5710",
+    "threes_made_per_game:1298",
+    "threes_made_per_game:2862",
+    "threes_made_per_game:202225",
+    "true_shooting_pct:307",
+    "true_shooting_pct:7686",
+    "true_shooting_pct:809"
+   ],
+   "rejections": [
+    {
+     "post_text": "The scoring race is a squeeze. New Mexico's Jake Hall leads at 27.3 a game through 9 games. UCF's Dior Johnson is at 27 through 11. Austin Peay's Zyree Collins is at 26.6 through just 7.\n\nOn the glass, Binghamton's Demetrius Lilley leads at 13.9 boards, and he has played 9 of 10 team games.",
+     "reasons": [
+      "the post is 291 characters, over the limit of 280"
+     ]
+    }
+   ],
+   "post_text": "The scoring race is a squeeze. New Mexico's Jake Hall leads at 27.3 a game through 9 games. UCF's Dior Johnson is at 27 through 11. Austin Peay's Zyree Collins is at 26.6 through 7.\n\nOn the glass, Binghamton's Demetrius Lilley leads at 13.9 boards a game.",
+   "footnotes": [
+    {
+     "id": "points_per_game:200860",
+     "stat": "value",
+     "value": "27.333"
+    },
+    {
+     "id": "points_per_game:200860",
+     "stat": "games",
+     "value": "9"
+    },
+    {
+     "id": "points_per_game:200860",
+     "stat": "leader_rank",
+     "value": "1"
+    },
+    {
+     "id": "points_per_game:342",
+     "stat": "value",
+     "value": "27"
+    },
+    {
+     "id": "points_per_game:342",
+     "stat": "games",
+     "value": "11"
+    },
+    {
+     "id": "points_per_game:198112",
+     "stat": "value",
+     "value": "26.571"
+    },
+    {
+     "id": "points_per_game:198112",
+     "stat": "games",
+     "value": "7"
+    },
+    {
+     "id": "rebounds_per_game:3549",
+     "stat": "value",
+     "value": "13.889"
+    },
+    {
+     "id": "rebounds_per_game:3549",
+     "stat": "leader_rank",
+     "value": "1"
+    }
+   ]
+  },
+  "tokens_in": 8177,
+  "tokens_out": 2565,
+  "post_len": 255
+ }
+]

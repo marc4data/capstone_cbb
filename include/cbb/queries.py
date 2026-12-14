@@ -61,6 +61,33 @@ def setup_statements(database: str, ops_schema: str, raw_schema: str) -> list[st
             snapshot_id     varchar,
             run_id          varchar       not null,
             loaded_at_utc   timestamp_ntz not null)""",
+        # AG-05: posts waiting for review. content_hash is one series, platform and ISO week: Snowflake does not enforce
+        # unique, so the insert is a MERGE on it (insert_post).
+        f"""create table if not exists {db}.{ops}.post_queue (
+            post_id           varchar       not null,
+            run_id            varchar       not null,
+            series            varchar       not null,
+            platform          varchar       not null,
+            post_text         varchar       not null,
+            post_len          number        not null,
+            scheduled_for_utc timestamp_ntz not null,
+            embargo_until_utc timestamp_ntz,
+            review_status     varchar       not null,
+            content_hash      varchar       not null unique,
+            source_rows       variant       not null)""",
+        # AG-06: one row per agent run, skipped ones included
+        f"""create table if not exists {db}.{ops}.agent_action_log (
+            run_id         varchar       not null,
+            run_time_utc   timestamp_ntz not null,
+            series         varchar       not null,
+            evidence       variant,
+            decision       variant,
+            action         varchar       not null,
+            outcome        varchar       not null,
+            model          varchar,
+            prompt_version varchar,
+            tokens_in      number,
+            tokens_out     number)""",
     ]
 
 
@@ -98,3 +125,23 @@ def delete_checkpoint(db: str, ops: str) -> str:
 def insert_checkpoint(db: str, ops: str) -> str:
     return (f"insert into {ident(db)}.{ident(ops)}.iceberg_load_checkpoint "
             "(dataset, unit, source_rows, loaded_rows, snapshot_id, run_id, loaded_at_utc) values (%s, %s, %s, %s, %s, %s, %s)")
+
+
+def latest_daily_run(db: str, ops: str) -> str:
+    return (f"select ds, airflow_run_id, recorded_at_utc, summary:dbt:test:quarantine:share_pct::float "
+            f"from {ident(db)}.{ident(ops)}.pipeline_run_log where dag_id = 'cbb_daily' order by recorded_at_utc desc limit 1")
+
+
+def insert_post(db: str, ops: str) -> str:
+    """Insert unless a row with this content_hash exists: a rerun queues nothing (AG-05)."""
+    cols = ("post_id", "run_id", "series", "platform", "post_text", "post_len", "scheduled_for_utc", "embargo_until_utc",
+            "review_status", "content_hash")
+    return (f"merge into {ident(db)}.{ident(ops)}.post_queue t using (select "
+            + ", ".join(f"%s as {c}" for c in cols) + ", parse_json(%s) as source_rows) s on t.content_hash = s.content_hash "
+            + f"when not matched then insert ({', '.join(cols)}, source_rows) values ({', '.join('s.' + c for c in cols)}, s.source_rows)")
+
+
+def insert_action(db: str, ops: str) -> str:
+    return (f"insert into {ident(db)}.{ident(ops)}.agent_action_log (run_id, run_time_utc, series, evidence, decision, action, "
+            "outcome, model, prompt_version, tokens_in, tokens_out) "
+            "select %s, %s, %s, parse_json(%s), parse_json(%s), %s, %s, %s, %s, %s, %s")

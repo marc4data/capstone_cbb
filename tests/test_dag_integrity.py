@@ -27,7 +27,7 @@ def probe(tmp_path_factory):
 
 def test_every_dag_imports_without_errors(probe):
     assert probe["import_errors"] == {}
-    assert "cbb_daily" in probe["dags"]
+    assert {"cbb_daily", "cbb_weekly_agent"} <= set(probe["dags"])
 
 
 def test_every_dag_carries_the_reference_defaults(probe):

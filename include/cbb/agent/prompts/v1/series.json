@@ -1,0 +1,7 @@
+{
+  "upcoming": "Series: best upcoming games in the next week. Say who plays whom and when, and why the game is worth watching.",
+  "slate": "Series: SLATE, the weekend watch list. A short list of the games to watch this weekend, with when and where to watch.",
+  "leaders": "Series: stat leaders, season to date, per game. `value` is the stat named by `category`; true_shooting_pct is a share (0.781 = 78.1%).",
+  "standouts": "Series: standout performances of the last week. player_game rows are a player far above their own season average (`season_avg_before` over `prior_games` games); team_upset rows are an underdog winning, `spread` points against it.",
+  "movers": "Series: ranking movers in the latest poll. `places_gained` is positive for a climb; `move` also says entered or dropped_out."
+}
