@@ -1,24 +1,44 @@
 """Stage, audit and publish a landed daily batch to Iceberg (FR-06). Each function returns small summaries (OP-21)."""
 from __future__ import annotations
 
-from cbb.iceberg import wap
+from datetime import date, timedelta
+
+from cbb.iceberg import datasets, wap
 
 
-def datasets(cfg_daily: dict) -> list[str]:
+def dataset_names(cfg_daily: dict) -> list[str]:
     return [i["dataset"] for k in ("windowed", "per_date", "season_wide") for i in cfg_daily[k]]
 
 
-def stage_all(catalog, landing, target_for, ds: str, run_id: str, cfg_daily: dict) -> dict:
-    """Stage every dataset's rows for `ds` on a private branch. An empty dataset is staged as an empty partition."""
-    return {d: wap.stage(catalog, target_for(d), ds, run_id, landing.read_envelopes(d, ds)) for d in datasets(cfg_daily)}
+def scope_for(dataset: str, dates: list[date], season: int) -> dict:
+    """What a daily run replaces: the date window, the season (rankings) or the whole table."""
+    kind = datasets.spec(dataset).scope_kind
+    if kind == "dates":
+        return datasets.dates_scope(min(dates), max(dates) + timedelta(days=1))
+    return {"season": season} if kind == "season" else {"all": True}
 
 
-def audit_all(catalog, staged: dict) -> dict:
-    """Audit every staged branch. If any fails, drop all staged branches (main untouched) and raise."""
+def stage_all(catalog, landing, target_for, ds: str, run_id: str, cfg_daily: dict, dates: list[date], season: int) -> dict:
+    """Stage every dataset's rows on a private branch. An empty dataset is staged as an empty scope."""
+    return {d: wap.stage(catalog, target_for(d), d, run_id, landing.read_envelopes(d, ds), scope_for(d, dates, season))
+            for d in dataset_names(cfg_daily)}
+
+
+def audit_all(catalog, staged: dict, games_target: str | None = None) -> dict:
+    """Audit every staged branch. If any fails, drop all staged branches (main untouched) and raise.
+
+    Plays and box scores must have rows on every date with completed games. Those dates come from the games branch
+    staged in the same run, or (if games is not part of this batch) from games on main."""
+    if "games" in staged:
+        completed = wap.completed_game_dates(catalog, staged["games"]["target"], staged["games"]["snapshot_id"])
+    elif games_target:
+        completed = wap.completed_game_dates(catalog, games_target)
+    else:
+        completed = None
     results, failure = {}, None
     for d, s in staged.items():
         try:
-            results[d] = wap.audit(catalog, s)
+            results[d] = wap.audit(catalog, s, completed_dates=completed)
         except wap.AuditFailed as err:
             failure = failure or err
     if failure:

@@ -24,7 +24,7 @@ DOC = """
 Lands the run date (a UTC day) plus a look-back window (default 3 days, to catch stat corrections, FR-05).
 
 1. **plan**: the dates this run loads.
-2. **extract**: one task per dataset. Windowed endpoints (games, games/media, games/teams, games/players, lines)
+2. **extract**: one task per dataset. Windowed endpoints (games, games/media, games/teams, games/players)
    are split in half whenever a response reaches the API's cap, plays/date is one call per UTC date,
    rankings is refreshed for the season.
 3. **verify**: audits the landed batch (no null or duplicate keys, box scores present when games are).
@@ -99,19 +99,20 @@ def verify(run_ds, extraction):
 
 
 @task
-def wap_stage(run_ds, verification):
+def wap_stage(run_ds, plan_summary, verification):
     """Write the landed batch to a private Iceberg branch per table. main is not touched."""
     from cbb import runtime
     from cbb.daily import publish
     dag_id, task_id, run_id = _ctx()
-    return publish.stage_all(runtime.make_catalog(), runtime.make_landing(), runtime.iceberg_target, run_ds, run_id, DAILY)
+    return publish.stage_all(runtime.make_catalog(), runtime.make_landing(), runtime.iceberg_target, run_ds, run_id, DAILY,
+                             _dates(plan_summary), plan_summary["season"])
 
 
 @task
 def wap_audit(run_ds, staged):
     from cbb import runtime
     from cbb.daily import publish
-    return publish.audit_all(runtime.make_catalog(), staged)
+    return publish.audit_all(runtime.make_catalog(), staged, runtime.iceberg_target("games"))
 
 
 @task
@@ -171,7 +172,7 @@ def cbb_daily():
     verified = verify(RUN_DS, results)
     planned >> extract_group
     with TaskGroup("publish"):
-        staged = wap_stage(RUN_DS, verified)
+        staged = wap_stage(RUN_DS, planned, verified)
         audited = wap_audit(RUN_DS, staged)
         published = wap_publish(RUN_DS, staged, audited)
     record_run(RUN_DS, planned, results, verified, published)

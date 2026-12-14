@@ -1,42 +1,34 @@
-"""Raw landing in Iceberg with write-audit-publish (FR-01, FR-02, FR-06). Adapted from the class's stock_wap.py.
+"""Raw landing in Iceberg with write-audit-publish (FR-01, FR-02, FR-03, FR-06). Adapted from the class's stock_wap.py.
 
-One raw table per dataset, in the Glue namespace. For now every table has the same envelope: the FR-02 columns plus
-`record_json`, the record exactly as returned. Typed columns come with the data models, in dbt staging.
-Partitioned by `ds`, the run date: a rerun of a date replaces that date's partition only.
+One raw table per dataset, created by SNOWFLAKE (scripts/setup_snowflake.py; tables PyIceberg creates never show up in the
+linked database). PyIceberg only writes to them. Schemas and partitions come from `datasets`.
 
-stage()   writes this date to a private branch of the table; main is not touched.
-audit()   checks the branch (row count, nulls, only this date's rows).
+stage()   writes one scope (dates, a season or the whole table) to a private branch; main is not touched. Never creates a table.
+audit()   reads the branch back and checks the data: row count, null keys, duplicate natural keys, empty game days.
 publish() moves main to the audited snapshot only if main is still where staging started.
 """
 from __future__ import annotations
 
 import json
-from datetime import date, datetime, timezone
+from datetime import date
 from hashlib import sha256
 
-import pyarrow as pa
-from pyiceberg.expressions import EqualTo
-from pyiceberg.partitioning import PartitionField, PartitionSpec
-from pyiceberg.schema import Schema
+from pyiceberg.exceptions import NoSuchTableError
 from pyiceberg.table.update import AssertRefSnapshotId, AssertTableUUID, RemoveSnapshotRefUpdate, SetSnapshotRefUpdate
 from pyiceberg.table.update.snapshot import ManageSnapshots
-from pyiceberg.transforms import IdentityTransform
-from pyiceberg.types import DateType, NestedField, StringType, TimestampType
 
-SCHEMA = Schema(
-    NestedField(1, "ds", DateType(), required=True),
-    NestedField(2, "_loaded_at_utc", TimestampType(), required=True),
-    NestedField(3, "_run_id", StringType(), required=True),
-    NestedField(4, "_tag", StringType()),
-    NestedField(5, "_source_endpoint", StringType(), required=True),
-    NestedField(6, "_request_params", StringType()),
-    NestedField(7, "_unit", StringType(), required=True),
-    NestedField(8, "record_json", StringType(), required=True),
-)
-PARTITION = PartitionSpec(PartitionField(source_id=1, field_id=1000, transform=IdentityTransform(), name="ds"))
+from cbb.iceberg import datasets
 
 
 class AuditFailed(Exception):
+    """`checks` names every audit check that went red: row_count, null_key, duplicate_key, empty_game_day, null_record."""
+
+    def __init__(self, message: str, checks: list[str] | None = None):
+        super().__init__(message)
+        self.checks = checks or []
+
+
+class TableMissing(Exception):
     pass
 
 
@@ -53,56 +45,80 @@ def branch_name(run_id: str, dataset: str) -> str:
     return "audit_" + sha256(f"{run_id}|{dataset}".encode()).hexdigest()[:32]
 
 
-def to_arrow(rows: list[dict], ds: str, units: list[str] | None = None) -> pa.Table:
-    """`rows` are landed envelopes: {"_loaded_at_utc", "_run_id", ..., "_unit", "record"}."""
-    day = date.fromisoformat(ds)
-    cols = {k: [] for k in ("ds", "_loaded_at_utc", "_run_id", "_tag", "_source_endpoint", "_request_params", "_unit", "record_json")}
-    for r in rows:
-        cols["ds"].append(day)
-        cols["_loaded_at_utc"].append(datetime.fromisoformat(r["_loaded_at_utc"]).astimezone(timezone.utc).replace(tzinfo=None))
-        for k in ("_run_id", "_tag", "_source_endpoint", "_request_params", "_unit"):
-            cols[k].append(r.get(k))
-        cols["record_json"].append(json.dumps(r["record"], separators=(",", ":")))
-    return pa.Table.from_pydict(cols, schema=SCHEMA.as_arrow())
+def load_table(catalog, target: str):
+    try:
+        return catalog.load_table(target)
+    except NoSuchTableError:
+        raise TableMissing(f"{target} does not exist in the catalog. Snowflake creates every raw table: "
+                           "create it with scripts/setup_snowflake.py (PyIceberg never creates one).") from None
 
 
-def stage(catalog, target: str, ds: str, run_id: str, rows: list[dict]) -> dict:
-    """Replace date `ds` on a private branch. Returns only snapshot metadata."""
-    dataset = target.split(".", 1)[1]
-    table = catalog.create_table_if_not_exists(target, SCHEMA, partition_spec=PARTITION)
+def _staged_summary(table, target, dataset, branch, snapshot_id, scope) -> dict:
+    p = table.snapshot_by_id(snapshot_id).summary
+    base = p.get("cbb-base")
+    return {"target": target, "dataset": dataset, "branch": branch, "snapshot_id": snapshot_id, "scope": scope,
+            "base_id": int(base) if base not in (None, "None", "") else None, "rows": int(p["cbb-rows"]),
+            "collapsed": int(p.get("cbb-collapsed", 0)), "outside_scope": int(p.get("cbb-outside", 0))}
+
+
+def stage(catalog, target: str, dataset: str, run_id: str, envelopes: list[dict], scope: dict) -> dict:
+    """Replace `scope` of the table on a private branch with `envelopes` (landed rows). Returns only snapshot metadata.
+
+    Rows outside the scope are dropped (and counted): plays/date returns a game with an unknown tip-off for two request
+    dates, and the copy outside the window belongs to the neighbouring load. Repeated natural keys collapse to the latest.
+    """
+    datasets.check_scope(dataset, scope)
+    table = load_table(catalog, target)
     branch = branch_name(run_id, dataset)
     if (staged := _head(table, branch)) is not None:                      # a retry of the same run
-        summary = table.snapshot_by_id(staged).summary
-        return {"target": target, "branch": branch, "snapshot_id": staged, "ds": ds,
-                "base_id": int(summary["cbb-base"]) if summary.get("cbb-base") not in (None, "None", "") else None,
-                "rows": int(summary["cbb-rows"])}
+        return _staged_summary(table, target, dataset, branch, staged, scope)
+    built = datasets.build_rows(dataset, envelopes)
+    inside = [r for r in built if datasets.in_scope(dataset, r, scope)]
+    rows, collapsed = datasets.collapse(dataset, inside)
+    data = datasets.to_arrow(dataset, rows)
     base_id = _head(table)
-    data = to_arrow(rows, ds)
     if base_id is None:
         table.append(data.slice(0, 0))        # Iceberg needs a main snapshot before the first branch write
         base_id = _head(table)
-    props = {"cbb-ds": ds, "cbb-base": str(base_id), "cbb-rows": str(len(rows)), "cbb-run": run_id}
+    props = {"cbb-base": str(base_id), "cbb-rows": str(len(rows)), "cbb-run": run_id, "cbb-scope": json.dumps(scope),
+             "cbb-collapsed": str(collapsed), "cbb-outside": str(len(built) - len(inside))}
     with table.transaction() as txn:
         ManageSnapshots(txn).create_branch(base_id, branch).commit()
-        txn.overwrite(data, overwrite_filter=EqualTo("ds", ds), branch=branch, snapshot_properties=props)
-    return {"target": target, "branch": branch, "snapshot_id": _head(table, branch), "base_id": base_id, "ds": ds, "rows": len(rows)}
+        txn.overwrite(data, overwrite_filter=datasets.scope_expr(dataset, scope), branch=branch, snapshot_properties=props)
+    return {"target": target, "dataset": dataset, "branch": branch, "snapshot_id": _head(table, branch), "base_id": base_id,
+            "scope": scope, "rows": len(rows), "collapsed": collapsed, "outside_scope": len(built) - len(inside)}
 
 
-def audit(catalog, staged: dict, expected_rows: int | None = None) -> dict:
-    """Read the branch back. Fails (and leaves main unchanged) on a wrong row count, nulls, or foreign dates."""
-    table = catalog.load_table(staged["target"])
-    arrow = table.scan(row_filter=EqualTo("ds", staged["ds"]), snapshot_id=staged["snapshot_id"]).to_arrow()
+def audit(catalog, staged: dict, expected_rows: int | None = None, completed_dates: set[date] | None = None) -> dict:
+    """Read the staged scope back from the branch and fail, naming each check, on:
+    row_count (not the number staged), null_key, duplicate_key (natural key typed columns), null_record (record_json) and
+    empty_game_day (plays and box scores have no rows on a date in scope that has completed games).
+    Dates with no completed game (such as zero-row future dates) never fail."""
+    dataset = staged["dataset"]
+    table = load_table(catalog, staged["target"])
+    arrow = read_with_retry(table.scan(row_filter=datasets.scope_expr(dataset, staged["scope"]), snapshot_id=staged["snapshot_id"]))
     want = staged["rows"] if expected_rows is None else expected_rows
-    problems = []
+    problems, checks = [], []
+
+    def red(check, message):
+        checks.append(check)
+        problems.append(f"{check}: {message}")
     if arrow.num_rows != want:
-        problems.append(f"{arrow.num_rows} rows in the staged partition, expected {want}")
+        red("row_count", f"{arrow.num_rows} rows in the staged scope, expected {want}")
+    if (n := datasets.null_keys(dataset, arrow)):
+        red("null_key", f"{n} rows with a null in the natural key {list(datasets.spec(dataset).key)}")
+    if (n := datasets.duplicate_keys(dataset, arrow)):
+        red("duplicate_key", f"{n} natural keys {list(datasets.spec(dataset).key)} appear more than once")
     if arrow.num_rows and arrow.column("record_json").null_count:
-        problems.append("rows with a null record_json")
-    other = table.scan(row_filter=EqualTo("ds", staged["ds"]), snapshot_id=staged["snapshot_id"], selected_fields=("ds",)).to_arrow()
-    if other.num_rows and {d.as_py() for d in other.column("ds")} != {date.fromisoformat(staged["ds"])}:
-        problems.append("rows from another date in the partition")
+        red("null_record", "rows with a null record_json")
+    if completed_dates is not None and datasets.spec(dataset).coverage:
+        lo, hi = (date.fromisoformat(d) for d in staged["scope"]["dates"])
+        have = {d for d in arrow.column("game_date").to_pylist() if d is not None}
+        missing = sorted(d for d in completed_dates if lo <= d < hi and d not in have)
+        if missing:
+            red("empty_game_day", f"no rows on {len(missing)} date(s) with completed games: {[d.isoformat() for d in missing[:5]]}")
     if problems:
-        raise AuditFailed(f"{staged['target']}: " + "; ".join(problems))
+        raise AuditFailed(f"{staged['target']}: " + "; ".join(problems), checks)
     return {"target": staged["target"], "rows": arrow.num_rows, "snapshot_id": staged["snapshot_id"]}
 
 
@@ -132,3 +148,41 @@ def abandon(catalog, staged: dict) -> None:
     if _head(table, staged["branch"]) is not None:
         with table.transaction() as txn:
             ManageSnapshots(txn).remove_branch(staged["branch"]).commit()
+
+
+def read_with_retry(scan, tries: int = 4, sleep=None):
+    """`scan.to_arrow()` with a short backoff: S3 now and then answers a GetObject with INTERNAL_FAILURE (seen in R-006).
+    Only OSError (what pyarrow raises for it) is retried; anything else, and the last failure, propagate."""
+    import time
+    sleep = sleep or time.sleep
+    for attempt in range(tries):
+        try:
+            return scan.to_arrow()
+        except OSError:
+            if attempt == tries - 1:
+                raise
+            sleep(2 ** attempt)
+
+
+def completed_game_dates(catalog, games_target: str, snapshot_id: int | None = None) -> set[date]:
+    """Dates with at least one completed (`final`) game, from the games table (a staged branch snapshot, or main)."""
+    from pyiceberg.expressions import EqualTo
+    try:
+        table = catalog.load_table(games_target)
+    except NoSuchTableError:
+        return set()
+    if snapshot_id is None and _head(table) is None:
+        return set()
+    arrow = read_with_retry(table.scan(row_filter=EqualTo("status", "final"), selected_fields=("game_date",), snapshot_id=snapshot_id))
+    return {d for d in arrow.column("game_date").to_pylist() if d is not None}
+
+
+def drop_stale_branches(catalog, target: str) -> list[str]:
+    """Remove audit branches an interrupted run left behind. Safe: there is one writer per table, and a branch is never main."""
+    table = load_table(catalog, target)
+    stale = [name for name in table.refs() if name.startswith("audit_")]
+    if stale:
+        with table.transaction() as txn:
+            for name in stale:
+                ManageSnapshots(txn).remove_branch(name).commit()
+    return stale

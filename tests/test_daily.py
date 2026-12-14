@@ -295,16 +295,26 @@ def test_local_backend_needs_no_snowflake(cfg, tmp_path):
 
 
 # ---- publish orchestration (FR-06) -----------------------------------------------------------------------
+def _stage_two(cat, n_media=1):
+    from cbb.iceberg import datasets, wap
+    from datetime import date
+    for d in ("games", "games_media"):
+        datasets.create_table(cat, f"cbb.{d}", d)
+    env = lambda rec: {"_loaded_at_utc": "2026-12-11T10:00:00+00:00", "_run_id": "r", "_tag": "", "_source_endpoint": "e", "_request_params": "{}", "_unit": "u", "record": rec}
+    game = lambda i: {"id": i, "gameId": i, "season": 2026, "startDate": "2026-12-10T19:00:00.000Z", "status": "final"}
+    scope = datasets.dates_scope(date(2026, 12, 10), date(2026, 12, 11))
+    return {"games": wap.stage(cat, "cbb.games", "games", "r1", [env(game(1)), env(game(2))], scope),
+            "games_media": wap.stage(cat, "cbb.games_media", "games_media", "r1", [env(game(i)) for i in range(1, n_media + 1)], scope)}
+
+
 def test_audit_all_drops_every_branch_when_one_audit_fails(tmp_path):
     from pyiceberg.catalog.sql import SqlCatalog
     from cbb.daily import publish
     from cbb.iceberg import wap
     cat = SqlCatalog("t", uri=f"sqlite:///{tmp_path}/c.db", warehouse=f"file://{tmp_path}/wh")
     cat.create_namespace("cbb")
-    env = lambda n: {"_loaded_at_utc": "2026-12-11T10:00:00+00:00", "_run_id": "r", "_tag": "", "_source_endpoint": "e", "_request_params": "{}", "_unit": "u", "record": {"i": n}}
-    staged = {"a": wap.stage(cat, "cbb.a", "2026-12-10", "r1", [env(1), env(2)]),
-              "b": wap.stage(cat, "cbb.b", "2026-12-10", "r1", [env(1)])}
-    staged["b"]["rows"] = 99                                   # corrupt the expectation: audit of b must fail
+    staged = _stage_two(cat)
+    staged["games_media"]["rows"] = 99                         # corrupt the expectation: audit of games_media must fail
     with pytest.raises(wap.AuditFailed):
         publish.audit_all(cat, staged)
     for d, s in staged.items():                                # nothing published, every branch dropped
@@ -318,8 +328,7 @@ def _two_staged(tmp_path):
     from cbb.iceberg import wap
     cat = SqlCatalog("t", uri=f"sqlite:///{tmp_path}/c.db", warehouse=f"file://{tmp_path}/wh")
     cat.create_namespace("cbb")
-    env = lambda n: {"_loaded_at_utc": "2026-12-11T10:00:00+00:00", "_run_id": "r", "_tag": "", "_source_endpoint": "e", "_request_params": "{}", "_unit": "u", "record": {"i": n}}
-    return cat, {"a": wap.stage(cat, "cbb.a", "2026-12-10", "r1", [env(1)]), "b": wap.stage(cat, "cbb.b", "2026-12-10", "r1", [env(1), env(2)])}
+    return cat, _stage_two(cat, n_media=2)
 
 
 def test_publish_all_refreshes_every_table_after_main_moved(tmp_path):
@@ -332,7 +341,7 @@ def test_publish_all_refreshes_every_table_after_main_moved(tmp_path):
         t = cat.load_table(target)
         seen.append((target, wap._head(t) == next(s["snapshot_id"] for s in staged.values() if s["target"] == target)))
     publish.publish_all(cat, staged, refresh)
-    assert sorted(seen) == [("cbb.a", True), ("cbb.b", True)]
+    assert sorted(seen) == [("cbb.games", True), ("cbb.games_media", True)]
 
 
 def test_publish_all_fails_loudly_when_the_refresh_fails(tmp_path):
@@ -357,12 +366,15 @@ def test_refresh_sql_and_names():
 
 
 def test_raw_table_ddl_comes_from_the_pyiceberg_schema():
-    from cbb.iceberg import ddl, wap
-    sql = ddl.create_statement("DAY1_GLUE", "malex_cbb", "raw_games")
-    for f in wap.SCHEMA.fields:
+    from cbb.iceberg import datasets, ddl
+    sql = ddl.create_statement("DAY1_GLUE", "malex_cbb", "raw_games", "games")
+    for f in datasets.fields("games"):
         assert f'"{f.name}"' in sql
-    assert '"ds" DATE NOT NULL' in sql and '"_tag" STRING,' in sql and "TIMESTAMP_NTZ(6) NOT NULL" in sql
-    assert sql.endswith('partition by ("ds")') and sql.startswith("create iceberg table if not exists")
+    assert '"season" INT,' in sql and '"game_date" DATE,' in sql and '"game_id" BIGINT,' in sql
+    assert '"_tag" STRING,' in sql and "TIMESTAMP_NTZ(6) NOT NULL" in sql
+    assert sql.endswith('partition by ("season", "game_date")') and sql.startswith("create iceberg table if not exists")
+    assert ddl.create_statement("D", "n", "raw_rankings", "rankings").endswith('partition by ("season", "week")')
+    assert "partition" not in ddl.create_statement("D", "n", "raw_conferences", "conferences")
 
 
 def test_refresh_session_backends(monkeypatch):

@@ -25,7 +25,6 @@ daily:                                 # FR-05
     - {dataset: games_media,   endpoint: games/media,   cap: 3000, key: gameId}
     - {dataset: games_teams,   endpoint: games/teams,   cap: 3000, key: [gameId, teamId]}
     - {dataset: games_players, endpoint: games/players, cap: 1000, key: [gameId, teamId]}
-    - {dataset: lines,         endpoint: lines,         cap: 3000, key: gameId}
   per_date:                            # plays/date takes a UTC date
     - {dataset: plays_date, endpoint: plays/date, key: id}
   season_wide:                         # refreshed in full each day

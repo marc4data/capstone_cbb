@@ -19,15 +19,13 @@ ap = argparse.ArgumentParser()
 ap.add_argument("--dry-run", action="store_true")
 args = ap.parse_args()
 from cbb import runtime  # noqa: E402
-from cbb.config import load_config  # noqa: E402
-from cbb.daily import publish  # noqa: E402
-from cbb.iceberg import ddl  # noqa: E402
+from cbb.iceberg import datasets, ddl  # noqa: E402
 
 stmts = queries.setup_statements(os.environ["SNOWFLAKE_DATABASE"], os.environ["SNOWFLAKE_SCHEMA_OPS"], os.environ["SNOWFLAKE_SCHEMA_RAW"])
 # The raw Iceberg tables are created from Snowflake (PyIceberg-created tables never show up there), in the Glue-linked database.
-for dataset in publish.datasets(load_config()["daily"]):
+for dataset in datasets.SPECS:
     namespace, table = runtime.iceberg_target(dataset).split(".", 1)
-    stmts.append(ddl.create_statement(os.environ["GLUE_ICEBERG_DATABASE"], namespace, table))
+    stmts.append(ddl.create_statement(os.environ["GLUE_ICEBERG_DATABASE"], namespace, table, dataset))
 for s in stmts:
     print(" ".join(s.split())[:150] + (" ..." if len(" ".join(s.split())) > 150 else ""))
 if args.dry_run:

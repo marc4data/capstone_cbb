@@ -52,6 +52,15 @@ def setup_statements(database: str, ops_schema: str, raw_schema: str) -> list[st
             airflow_run_id     varchar       not null,
             summary            variant       not null,
             recorded_at_utc    timestamp_ntz not null)""",
+        # FR-04: one row per completed backfill unit (a dataset and a season, month or `all`), replaced on a rerun
+        f"""create table if not exists {db}.{ops}.iceberg_load_checkpoint (
+            dataset         varchar       not null,
+            unit            varchar       not null,
+            source_rows     number        not null,
+            loaded_rows     number        not null,
+            snapshot_id     varchar,
+            run_id          varchar       not null,
+            loaded_at_utc   timestamp_ntz not null)""",
     ]
 
 
@@ -76,3 +85,16 @@ def insert_run(db: str, ops: str) -> str:
     return (f"insert into {ident(db)}.{ident(ops)}.pipeline_run_log "
             "(dag_id, ds, interval_start_utc, airflow_run_id, summary, recorded_at_utc) "
             "select %s, %s, %s, %s, parse_json(%s), %s")
+
+
+def checkpoint_units(db: str, ops: str) -> str:
+    return f"select dataset, unit from {ident(db)}.{ident(ops)}.iceberg_load_checkpoint"
+
+
+def delete_checkpoint(db: str, ops: str) -> str:
+    return f"delete from {ident(db)}.{ident(ops)}.iceberg_load_checkpoint where dataset = %s and unit = %s"
+
+
+def insert_checkpoint(db: str, ops: str) -> str:
+    return (f"insert into {ident(db)}.{ident(ops)}.iceberg_load_checkpoint "
+            "(dataset, unit, source_rows, loaded_rows, snapshot_id, run_id, loaded_at_utc) values (%s, %s, %s, %s, %s, %s, %s)")
