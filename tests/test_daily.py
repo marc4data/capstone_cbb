@@ -284,7 +284,8 @@ def test_identifier_validation_blocks_injection():
 def test_setup_statements_create_only_the_named_schemas_and_tables():
     from cbb.queries import setup_statements
     stmts = setup_statements("BOOTCAMP", "STUDENT_MALEX_CBB_OPS", "STUDENT_MALEX_CBB_RAW")
-    assert all(s.lstrip().startswith("create ") and "if not exists" in s for s in stmts)
+    assert all("if not exists" in s for s in stmts)
+    assert all(s.lstrip().startswith("create ") or ("add column if not exists" in s and s.startswith("alter table ")) for s in stmts)
     assert not any(w in " ".join(stmts).lower() for w in ("drop ", "replace ", "truncate", "delete "))
 
 

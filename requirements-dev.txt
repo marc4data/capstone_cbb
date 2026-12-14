@@ -11,3 +11,5 @@ SQLAlchemy==2.1.10
 # R-010: the weekly agent and its MCP server. They run from .venv-dev, like dbt, so Airflow's own environment is untouched.
 mcp==2.3.0
 anthropic==2.21.0
+# R-044: the post graphics (AG-09)
+matplotlib==3.11.2

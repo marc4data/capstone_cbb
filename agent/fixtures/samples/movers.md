@@ -1,69 +1,77 @@
 # movers: 5 sample posts (FIXTURE, dry run, nothing queued)
 
-## Sample 1: queued, 185 characters, attempts 1
+## Sample 1: queued, 239 characters, attempts 1
 
 ```
-Dec. 7 poll shakeup: Louisville tumbled from 7 to 18 in the AP, and to 19 in the Coaches Poll. Virginia slid from 2 to 11 in the AP. St. John's went the other way, jumping from 15 to 7.
-```
-
-Why these:
-- `AP Top 25:150`: Louisville's 11-place fall from 7 to 18 in the AP is the biggest drop in the series.
-- `Coaches Poll:150`: Louisville also fell in the Coaches Poll, showing both polls agree.
-- `AP Top 25:339`: Virginia fell from 2 to 11, a 9-place drop.
-- `AP Top 25:279`: St. John's 8-place climb is the biggest rise, a counterpoint to the drops.
-
-Footnotes: `AP Top 25:150.poll_date` = 2026-12-07; `AP Top 25:150.prev_rank` = 7; `AP Top 25:150.rank` = 18; `Coaches Poll:150.rank` = 19; `AP Top 25:339.prev_rank` = 2; `AP Top 25:339.rank` = 11; `AP Top 25:279.prev_rank` = 15; `AP Top 25:279.rank` = 7
-
-## Sample 2: queued, 169 characters, attempts 1
-
-```
-Climbers near the top of the latest AP poll: Duke went from 13 to 6, Kansas from 10 to 5, and Michigan State from 8 to 4. Duke's 7-spot leap was the biggest of the trio.
+LSU jumped 9 spots to No. 5 in the AP poll, and it only played once since the last poll. That game was a 76-63 win over No. 1 Houston on Dec. 13, LSU vs. Houston on a neutral floor. Beating the top-ranked team is a pretty good way to move.
 ```
 
 Why these:
-- `AP Top 25:72`: Duke's climb was the biggest among the three top-of-poll risers chosen.
-- `AP Top 25:131`: Kansas moved into the top five.
-- `AP Top 25:169`: Michigan State moved up to the number 4 spot.
+- `AP Top 25:136`: Biggest climb in the AP poll (9 places), and LSU played a single game, so the result can be named as the reason.
 
-Footnotes: `AP Top 25:72.prev_rank` = 13; `AP Top 25:72.rank` = 6; `AP Top 25:131.prev_rank` = 10; `AP Top 25:131.rank` = 5; `AP Top 25:169.prev_rank` = 8; `AP Top 25:169.rank` = 4; `AP Top 25:72.places_gained` = 7
+![movers sample 1](movers-1.png)
 
-## Sample 3: queued, 179 characters, attempts 1
+Footnotes: `AP Top 25:136.places_gained` = 9; `AP Top 25:136.rank` = 5; `AP Top 25:136:375866.team_score` = 76; `AP Top 25:136:375866.opponent_score` = 63; `AP Top 25:136:375866.opponent_rank` = 1; `AP Top 25:136:375866.game_date_local` = 2026-12-13
 
-```
-Coaches Poll, Dec. 7: Virginia went from No. 2 to No. 10 in one week. Duke (13 to 8) and St. John's (14 to 9) each climbed 5 spots and now sit right above the Cavaliers' new spot.
-```
-
-Why these:
-- `Coaches Poll:339`: Biggest-name fall: Virginia dropped from No. 2 to No. 10 in the Coaches Poll, a row not yet used.
-- `Coaches Poll:72`: Duke climbed 5 spots to No. 8 in the Coaches Poll.
-- `Coaches Poll:279`: St. John's also climbed 5 spots to No. 9 in the Coaches Poll.
-
-Footnotes: `Coaches Poll:339.poll_date` = 2026-12-07; `Coaches Poll:339.prev_rank` = 2; `Coaches Poll:339.rank` = 10; `Coaches Poll:72.prev_rank` = 13; `Coaches Poll:72.rank` = 8; `Coaches Poll:72.places_gained` = 5; `Coaches Poll:279.prev_rank` = 14; `Coaches Poll:279.rank` = 9; `Coaches Poll:279.places_gained` = 5
-
-## Sample 4: queued, 197 characters, attempts 1
+## Sample 2: queued, 218 characters, attempts 2
 
 ```
-Coaches Poll, Dec. 7: Indiana climbs 5 spots, from 19 to 14. Miami makes the same 5-place jump, 20 to 15. Arizona goes the other way: down from 6 to 12 with the coaches, and from 6 to 13 in the AP.
+One game, 8 places. LSU jumped from 16 to 8 in the Coaches Poll, the biggest climb of the week. The game: a 76-63 win vs. Houston, ranked 1, on Dec. 13. Beating the top-ranked team on a neutral floor gets noticed fast.
 ```
 
 Why these:
-- `Coaches Poll:121`: Indiana's 5-place climb in the Coaches Poll
-- `Coaches Poll:168`: Miami's matching 5-place climb
-- `Coaches Poll:11`: Arizona's big drop in the Coaches Poll
-- `AP Top 25:11`: Arizona's even bigger drop in the AP poll
+- `Coaches Poll:136`: Biggest climb in the Coaches Poll (8 places), tied to a single game, a win over the top-ranked team. Chosen as a different row from the AP LSU row already used.
 
-Footnotes: `Coaches Poll:121.poll_date` = 2026-12-07; `Coaches Poll:121.places_gained` = 5; `Coaches Poll:121.prev_rank` = 19; `Coaches Poll:121.rank` = 14; `Coaches Poll:168.places_gained` = 5; `Coaches Poll:168.prev_rank` = 20; `Coaches Poll:168.rank` = 15; `Coaches Poll:11.prev_rank` = 6; `Coaches Poll:11.rank` = 12; `AP Top 25:11.prev_rank` = 6; `AP Top 25:11.rank` = 13
+![movers sample 2](movers-2.png)
 
-## Sample 5: queued, 199 characters, attempts 1
+Footnotes: `Coaches Poll:136.places_gained` = 8; `Coaches Poll:136.prev_rank` = 16; `Coaches Poll:136.rank` = 8; `Coaches Poll:136:375866.team_score` = 76; `Coaches Poll:136:375866.opponent_score` = 63; `Coaches Poll:136:375866.opponent_rank` = 1; `Coaches Poll:136:375866.game_date_local` = 2026-12-13
+
+Rejected draft: One game, eight places. LSU jumped from 16 to 8 in the Coaches Poll, the biggest climb of the week. The game: a 76-63 win vs. Houston, ranked 1, on Dec. 13. Beating the top-ranked team on a neutral floor gets noticed fast.
+- write numbers as digits, not 'eight'
+
+## Sample 3: queued, 239 characters, attempts 1
 
 ```
-Slide watch in the latest polls: Florida was No. 3 in the AP Top 25 last week and is now No. 9. Tennessee dropped in both polls, from 11th to 17th in the AP and from 12th to 17th in the Coaches Poll.
+USC beat Texas Tech 69-63 on Dec. 13, and the AP poll swung both ways: Texas Tech fell 9 spots to 17, from 8. USC climbed 7 to 15. Both teams played more than once this week, so don't hang it all on one game, but that was the head-to-head.
 ```
 
 Why these:
-- `AP Top 25:87`: Biggest AP fall among unused rows: Florida from 3rd to 9th.
-- `AP Top 25:292`: Tennessee fell in the AP, 11th to 17th.
-- `Coaches Poll:292`: Tennessee also fell in the Coaches Poll, 12th to 17th, so the slide shows in both polls.
+- `AP Top 25:298`: Biggest AP drop outside the already-used LSU rows: down 9, with the USC loss as the named result.
+- `AP Top 25:323`: USC's 7-place climb is the other side of the same game, giving a contrast angle.
 
-Footnotes: `AP Top 25:87.prev_rank` = 3; `AP Top 25:87.rank` = 9; `AP Top 25:292.prev_rank` = 11; `AP Top 25:292.rank` = 17; `Coaches Poll:292.prev_rank` = 12; `Coaches Poll:292.rank` = 17
+![movers sample 3](movers-3.png)
+
+Footnotes: `AP Top 25:323:375869.team_score` = 69; `AP Top 25:298:375869.team_score` = 63; `AP Top 25:298:375869.game_date_local` = 2026-12-13; `AP Top 25:298.places_gained` = -9; `AP Top 25:298.rank` = 17; `AP Top 25:298.prev_rank` = 8; `AP Top 25:323.places_gained` = 7; `AP Top 25:323.rank` = 15
+
+## Sample 4: queued, 234 characters, attempts 1
+
+```
+Tennessee played once: a 90-63 loss at Purdue. The AP dropped it 8 spots to 25th. Kansas also fell after one road loss, from 5th to 12th at UConn, 84-77. UConn climbed to 16th. Same poll, same kind of result, very different headlines.
+```
+
+Why these:
+- `AP Top 25:292`: Biggest drop among rows not yet used, with one game behind it
+- `AP Top 25:131`: Big fall from a single road loss
+- `AP Top 25:314`: UConn is the other side of the Kansas result
+
+![movers sample 4](movers-4.png)
+
+Footnotes: `AP Top 25:292:373116.opponent_score` = 90; `AP Top 25:292:373116.team_score` = 63; `AP Top 25:292.places_gained` = -8; `AP Top 25:292.rank` = 25; `AP Top 25:131.prev_rank` = 5; `AP Top 25:131.rank` = 12; `AP Top 25:131:373130.opponent_score` = 84; `AP Top 25:131:373130.team_score` = 77; `AP Top 25:314.rank` = 16
+
+## Sample 5: queued, 202 characters, attempts 2
+
+```
+Utah State won 95-82 at No. 19 BYU on Dec. 9. The AP poll now has Utah State up 7 to No. 18 and BYU down to No. 24. Each team played again that week, so don't pin it on one game. But they traded places.
+```
+
+Why these:
+- `AP Top 25:329`: Unused row; Utah State climbed 7 places, and its win at BYU is the headline result in its week.
+- `AP Top 25:18`: BYU is the other side of that game and moved down; shows the teams swapping places.
+
+![movers sample 5](movers-5.png)
+
+Footnotes: `AP Top 25:329:375744.team_score` = 95; `AP Top 25:329:375744.opponent_score` = 82; `AP Top 25:329:375744.opponent_rank` = 19; `AP Top 25:329:375744.game_date_local` = 2026-12-09; `AP Top 25:329.places_gained` = 7; `AP Top 25:329.rank` = 18; `AP Top 25:18.rank` = 24
+
+Rejected draft: Utah State won 95-82 at No. 19 BYU on Dec. 9. The AP poll now has Utah State up 7 to No. 18 and BYU down to No. 24. Each team played again that week, so don't pin it on one game. But the two traded places.
+- write numbers as digits, not 'two'
 

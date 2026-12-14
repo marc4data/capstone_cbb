@@ -74,7 +74,10 @@ def setup_statements(database: str, ops_schema: str, raw_schema: str) -> list[st
             embargo_until_utc timestamp_ntz,
             review_status     varchar       not null,
             content_hash      varchar       not null unique,
-            source_rows       variant       not null)""",
+            source_rows       variant       not null,
+            images            variant)""",
+        # R-044: the post's graphics, [{path, sha256}], for a queue created before the column existed
+        f"alter table {db}.{ops}.post_queue add column if not exists images variant",
         # AG-06: one row per agent run, skipped ones included
         f"""create table if not exists {db}.{ops}.agent_action_log (
             run_id         varchar       not null,
@@ -133,12 +136,30 @@ def latest_daily_run(db: str, ops: str) -> str:
 
 
 def insert_post(db: str, ops: str) -> str:
-    """Insert unless a row with this content_hash exists: a rerun queues nothing (AG-05)."""
+    """Insert unless a row that was not rejected has this content_hash: a rerun queues nothing (AG-05), and a rejected post
+    frees its slot (R-044). Parameters: the columns, source_rows, images, then content_hash again."""
     cols = ("post_id", "run_id", "series", "platform", "post_text", "post_len", "scheduled_for_utc", "embargo_until_utc",
             "review_status", "content_hash")
-    return (f"merge into {ident(db)}.{ident(ops)}.post_queue t using (select "
-            + ", ".join(f"%s as {c}" for c in cols) + ", parse_json(%s) as source_rows) s on t.content_hash = s.content_hash "
-            + f"when not matched then insert ({', '.join(cols)}, source_rows) values ({', '.join('s.' + c for c in cols)}, s.source_rows)")
+    table = f"{ident(db)}.{ident(ops)}.post_queue"
+    return (f"insert into {table} ({', '.join(cols)}, source_rows, images) select "
+            + ", ".join(["%s"] * len(cols)) + ", parse_json(%s), parse_json(%s) "
+            + f"where not exists (select 1 from {table} where content_hash = %s and review_status <> 'rejected')")
+
+
+def featured_game_ids(db: str, ops: str) -> str:
+    return (f"select distinct f.value:game_id::bigint from {ident(db)}.{ident(ops)}.post_queue q, lateral flatten(input => q.source_rows) f "
+            "where q.review_status <> 'rejected' and yearofweekiso(q.scheduled_for_utc) = %s and weekiso(q.scheduled_for_utc) = %s "
+            "and f.value:game_id::bigint is not null")
+
+
+def queued_posts(db: str, ops: str) -> str:
+    return (f"select post_id, series from {ident(db)}.{ident(ops)}.post_queue "
+            "where review_status = 'ready_for_review' and series = %s")
+
+
+def reject_post(db: str, ops: str) -> str:
+    return (f"update {ident(db)}.{ident(ops)}.post_queue set review_status = 'rejected' "
+            "where post_id = %s and review_status = 'ready_for_review'")
 
 
 def insert_action(db: str, ops: str) -> str:

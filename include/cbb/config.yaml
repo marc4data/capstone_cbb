@@ -67,8 +67,11 @@ content:                              # R-030: the rules that pick what is worth
     min_ts_attempts: 100               # true shooting needs at least this many (FGA + 0.44 FTA) over the season
   upcoming:
     days: 7                            # the next 7 days by game_date_local, today included
-  weekend_slate:
-    top_n: 10                          # Friday to Sunday (game_tz) of the coming weekend, best by matchup_score
+    top_n: 10                          # R-044: the best of the best, shown in the post's table
+  slate:
+    games_per_day: 20                  # R-044: per game day, Friday to Sunday (game_tz) of the coming weekend, best by matchup_score
+  movers:
+    big_move_min_places: 4             # R-044: a move of at least this many places (or entering/leaving the poll) is shown with its results
   matchup_score:                       # 100 * (w_strength * strength + w_closeness * closeness + w_ranked * ranked), each part 0 to 1
     w_strength: 0.5                    # strength: the two teams' adjusted net ratings as percentiles among all teams this season, averaged
     w_closeness: 0.3                   # closeness: 1 - |consensus spread| / spread_cap. With no line: the season median closeness of lined games (R-041)
@@ -81,7 +84,11 @@ agent:                                 # AG-01 to AG-08: the weekly agent
   model: claude-sonnet-5-5             # the class proxy refuses Opus models
   platform: x
   platform_limits: {x: 280, linkedin: 3000}
-  prompt_version: v1                   # a folder under include/cbb/agent/prompts/
+  prompt_version: v2                   # a folder under include/cbb/agent/prompts/ (v1 is kept)
+  graphic:                             # R-044: how much each post graphic shows
+    leaders_rows: 5                    # players per category table (ties share a rank)
+    standouts_panels: 4
+    movers_rows: 8
   max_redrafts: 2                      # after a validator rejection
   candidates_limit: 10
   max_tokens: 8000

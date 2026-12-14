@@ -174,6 +174,40 @@ PYTHONPATH=include .venv-dev/bin/python -m cbb.agent.run --series leaders --max-
 The first queues a real post, the second is a dry run on the frozen fixtures that writes nothing, and the third shows a
 blocked gate (it tightens the quarantine limit below today's share, and logs `skipped_data_quality`).
 
+### What a post looks like (R-044)
+
+A post is a short text plus one graphic. The MCP server draws the graphic inside `queue_post` from mart rows
+(`include/cbb/render/`, matplotlib); no model draws or edits it.
+
+| Series | Graphic |
+|---|---|
+| slate | one chart per game day: tip-off time across, where to watch down, up to 20 games |
+| upcoming | table of the 10 best games coming up: net ratings, line and total, TV |
+| leaders | a table per category the post cites, with each player's other numbers |
+| standouts | each cited player's points by game, with the earlier games' average and ±1 and ±2 standard deviations |
+| movers | the biggest moves in the poll, with each team's results since the previous poll |
+
+A queued post's images are in `data/posts/<post_id>.png` (a slate has one per day, `-2`, `-3`); their paths and hashes are
+in `ops.post_queue.images`. To preview a format from today's data without drafting or queueing anything:
+
+```
+PYTHONPATH=include .venv-dev/bin/python -m cbb.agent.run --series movers --render-only
+```
+
+The preview is written to `data/previews/`. Sample posts with their graphics are in `agent/fixtures/samples/`.
+
+To reject a queued post, which also frees that series' slot for the week:
+
+```
+PYTHONPATH=include .venv-dev/bin/python scripts/review_post.py --series slate --reason "why"
+```
+
+### Design decisions
+
+- **The validator checks numbers against the data, not who each number belongs to** (R-046). A right number attached to the
+  wrong team, or a claim with no number in it, would pass. Human review of the queue (`ready_for_review`) is the control.
+- **Graphics come from rows, text comes from the model.** Every number in an image is read straight from a mart.
+
 ### Ask it from Claude Desktop
 
 In Claude Desktop open Settings, Developer, Edit Config, add this to `claude_desktop_config.json` (use your own absolute
@@ -193,4 +227,5 @@ paths), then quit and reopen Claude Desktop. The server reads `.env` itself, so 
 
 Then ask, for example, "what are this weekend's best games?" (series `slate`) or "who is leading the country in assists?"
 (series `leaders`). Desktop has all four tools, so it can also queue a post for review: `queue_post` still checks every
-number and still refuses a second post for the same series and week.
+number and still refuses a second post for the same series and week,
+unless the earlier one was rejected.

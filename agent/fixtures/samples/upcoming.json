@@ -2,26 +2,24 @@
  {
   "series": "upcoming",
   "model": "claude-sonnet-5-5",
-  "prompt_version": "v1",
+  "prompt_version": "v2",
   "outcome": "queued",
   "action": "queue_post",
   "decision": {
    "stories": [
     {
-     "id": "373229",
-     "why": "AP No. 1 Houston in action vs. Florida State on a neutral floor"
-    },
-    {
      "id": "376066",
-     "why": "Highest matchup score; ranked vs. ranked, Virginia and UConn"
-    },
-    {
-     "id": "373224",
-     "why": "AP No. 2 Illinois vs. Missouri on a neutral floor"
+     "why": "Top-ranked game by matchup score; near-identical net ratings, both AP-ranked, neutral site, on ESPN."
     }
    ],
-   "attempts": 2,
-   "post_id": "7af679c4-f831-41ac-908e-391fbb5cadd6"
+   "attempts": 1,
+   "images": [
+    {
+     "path": "agent/fixtures/samples/upcoming-1.png",
+     "sha256": "730ac46c8c6b406d2d93bdf7e2f030c84b31d4e3e308e6032919f4ddc2d8e2a0"
+    }
+   ],
+   "post_id": "b0586271-468d-48cb-91ce-eae28187b6a4"
   },
   "evidence": {
    "gate": {
@@ -31,32 +29,25 @@
     "rule": null,
     "detail": null,
     "daily_run_ds": "2026-12-14",
-    "daily_run_age_h": 9.6,
-    "quarantine_share_pct": 0.145,
+    "daily_run_age_h": 0.3,
+    "quarantine_share_pct": 0.153,
     "max_quarantine_share_pct": 2.0,
-    "mart_age_h": 0.2
+    "mart_age_h": 0.1
    },
    "candidate_ids": [
     "376066",
     "373224",
+    "373217",
+    "373151",
     "376025",
     "373229",
     "373183",
     "376014",
     "376034",
-    "376046",
-    "373220",
-    "373216"
+    "376046"
    ],
-   "rejections": [
-    {
-     "post_text": "Dec. 20 is loaded: No. 1 Houston vs. Florida State at 1 p.m. ET, No. 11 Virginia vs. No. 20 UConn at 3 p.m. ET, then No. 2 Illinois vs. Missouri at 7:30 p.m. ET. The AP's top two both play, and Virginia-UConn is ranked vs. ranked. No line yet on any.",
-     "reasons": [
-      "write numbers as digits, not 'two'"
-     ]
-    }
-   ],
-   "post_text": "Dec. 20 is loaded: No. 1 Houston vs. Florida State at 1 p.m. ET, No. 11 Virginia vs. No. 20 UConn at 3 p.m. ET, then No. 2 Illinois vs. Missouri at 7:30 p.m. ET. The AP's No. 1 and No. 2 both play, and Virginia-UConn is ranked vs. ranked. No line yet on any.",
+   "rejections": [],
+   "post_text": "Circle UConn vs. Virginia, Dec. 20, 3 p.m. ET on ESPN. It tops our game ratings, and the reason is balance: net ratings of 24.8 for Virginia and 24.0 for UConn, AP ranks of 10 and 16. No line yet, but little separates them.",
    "footnotes": [
     {
      "id": "376066",
@@ -64,34 +55,110 @@
      "value": "2026-12-20"
     },
     {
-     "id": "373229",
-     "stat": "away_ap_rank",
-     "value": "1"
-    },
-    {
-     "id": "373229",
-     "stat": "tipoff_local",
-     "value": "2026-12-20T13:00:00"
-    },
-    {
-     "id": "376066",
-     "stat": "away_ap_rank",
-     "value": "11"
-    },
-    {
-     "id": "376066",
-     "stat": "home_ap_rank",
-     "value": "20"
-    },
-    {
      "id": "376066",
      "stat": "tipoff_local",
      "value": "2026-12-20T15:00:00"
     },
     {
+     "id": "376066",
+     "stat": "score_rank",
+     "value": "1"
+    },
+    {
+     "id": "376066",
+     "stat": "away_net_rating",
+     "value": "24.8"
+    },
+    {
+     "id": "376066",
+     "stat": "home_net_rating",
+     "value": "24.0"
+    },
+    {
+     "id": "376066",
+     "stat": "away_ap_rank",
+     "value": "10"
+    },
+    {
+     "id": "376066",
+     "stat": "home_ap_rank",
+     "value": "16"
+    }
+   ]
+  },
+  "tokens_in": 3324,
+  "tokens_out": 1024,
+  "post_len": 223
+ },
+ {
+  "series": "upcoming",
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "v2",
+  "outcome": "queued",
+  "action": "queue_post",
+  "decision": {
+   "stories": [
+    {
+     "id": "373224",
+     "why": "No. 1 Illinois has by far the biggest net rating on the board against Missouri, a different angle from the top-ranked UConn-Virginia game already used."
+    }
+   ],
+   "attempts": 1,
+   "images": [
+    {
+     "path": "agent/fixtures/samples/upcoming-2.png",
+     "sha256": "730ac46c8c6b406d2d93bdf7e2f030c84b31d4e3e308e6032919f4ddc2d8e2a0"
+    }
+   ],
+   "post_id": "92020f5c-f80d-49f8-9170-d2ec7ad8d769"
+  },
+  "evidence": {
+   "gate": {
+    "series": "upcoming",
+    "mart": "mart_upcoming_games",
+    "status": "ok",
+    "rule": null,
+    "detail": null,
+    "daily_run_ds": "2026-12-14",
+    "daily_run_age_h": 0.3,
+    "quarantine_share_pct": 0.153,
+    "max_quarantine_share_pct": 2.0,
+    "mart_age_h": 0.1
+   },
+   "candidate_ids": [
+    "376066",
+    "373224",
+    "373217",
+    "373151",
+    "376025",
+    "373229",
+    "373183",
+    "376014",
+    "376034",
+    "376046"
+   ],
+   "rejections": [],
+   "post_text": "Circle Illinois vs. Missouri on Dec. 20. No. 1 Illinois carries a 43.5 net rating, the highest on this board, while Missouri sits at 15.7. That's a huge gap on paper, and this is where it gets tested. No line yet. Tip is 7:30 p.m. ET.",
+   "footnotes": [
+    {
+     "id": "373224",
+     "stat": "game_date_local",
+     "value": "2026-12-20"
+    },
+    {
      "id": "373224",
      "stat": "away_ap_rank",
-     "value": "2"
+     "value": "1"
+    },
+    {
+     "id": "373224",
+     "stat": "away_net_rating",
+     "value": "43.5"
+    },
+    {
+     "id": "373224",
+     "stat": "home_net_rating",
+     "value": "15.7"
     },
     {
      "id": "373224",
@@ -100,29 +167,31 @@
     }
    ]
   },
-  "tokens_in": 7397,
-  "tokens_out": 2463,
-  "post_len": 258
+  "tokens_in": 3364,
+  "tokens_out": 1046,
+  "post_len": 234
  },
  {
   "series": "upcoming",
   "model": "claude-sonnet-5-5",
-  "prompt_version": "v1",
+  "prompt_version": "v2",
   "outcome": "queued",
   "action": "queue_post",
   "decision": {
    "stories": [
     {
-     "id": "373220",
-     "why": "Ranked Kansas vs. Ohio State on a neutral floor, CBS midday window."
-    },
-    {
-     "id": "376034",
-     "why": "Ranked Michigan State vs. Gonzaga on a neutral floor, CBS afternoon window; pairs with the Kansas game as a CBS doubleheader."
+     "id": "373151",
+     "why": "Ratings and the line point in opposite directions in a tight game, and it is a different row from those already used."
     }
    ],
    "attempts": 1,
-   "post_id": "5a73bfa2-e170-49ba-a740-df1b562c57f7"
+   "images": [
+    {
+     "path": "agent/fixtures/samples/upcoming-3.png",
+     "sha256": "730ac46c8c6b406d2d93bdf7e2f030c84b31d4e3e308e6032919f4ddc2d8e2a0"
+    }
+   ],
+   "post_id": "757b2f17-c501-49bb-926f-a2fd25d80c3f"
   },
   "evidence": {
    "gate": {
@@ -132,40 +201,116 @@
     "rule": null,
     "detail": null,
     "daily_run_ds": "2026-12-14",
-    "daily_run_age_h": 9.6,
-    "quarantine_share_pct": 0.145,
+    "daily_run_age_h": 0.3,
+    "quarantine_share_pct": 0.153,
     "max_quarantine_share_pct": 2.0,
-    "mart_age_h": 0.2
+    "mart_age_h": 0.1
    },
    "candidate_ids": [
     "376066",
     "373224",
+    "373217",
+    "373151",
     "376025",
     "373229",
     "373183",
     "376014",
     "376034",
-    "376046",
-    "373220",
-    "373216"
+    "376046"
    ],
    "rejections": [],
-   "post_text": "Dec. 19 on CBS is a ranked-team double: No. 5 Kansas vs. Ohio State at 12 p.m. ET, then No. 4 Michigan State vs. Gonzaga at 5 p.m. ET. Neutral floors, no line yet on either. Settle in for the afternoon.",
+   "post_text": "Circle Dec. 15: North Carolina vs. NC State, 7 p.m. ET on ESPN2. North Carolina is favored by just 1.5, yet NC State owns the better net rating, 16.6 to 13.3. The line and the ratings don't agree, and that's the fun part.",
    "footnotes": [
     {
-     "id": "373220",
+     "id": "373151",
+     "stat": "game_date_local",
+     "value": "2026-12-15"
+    },
+    {
+     "id": "373151",
+     "stat": "tipoff_local",
+     "value": "2026-12-15T19:00:00"
+    },
+    {
+     "id": "373151",
+     "stat": "spread_points",
+     "value": "1.5"
+    },
+    {
+     "id": "373151",
+     "stat": "away_net_rating",
+     "value": "16.6"
+    },
+    {
+     "id": "373151",
+     "stat": "home_net_rating",
+     "value": "13.3"
+    }
+   ]
+  },
+  "tokens_in": 3368,
+  "tokens_out": 1176,
+  "post_len": 221
+ },
+ {
+  "series": "upcoming",
+  "model": "claude-sonnet-5-5",
+  "prompt_version": "v2",
+  "outcome": "queued",
+  "action": "queue_post",
+  "decision": {
+   "stories": [
+    {
+     "id": "376034",
+     "why": "Michigan State is ranked in the AP poll but Gonzaga has the higher net rating, a tension a fan can debate; neutral site, no line yet, on CBS."
+    }
+   ],
+   "attempts": 1,
+   "images": [
+    {
+     "path": "agent/fixtures/samples/upcoming-4.png",
+     "sha256": "730ac46c8c6b406d2d93bdf7e2f030c84b31d4e3e308e6032919f4ddc2d8e2a0"
+    }
+   ],
+   "post_id": "bae59f72-9f5f-4c18-bac3-ec7e65d94771"
+  },
+  "evidence": {
+   "gate": {
+    "series": "upcoming",
+    "mart": "mart_upcoming_games",
+    "status": "ok",
+    "rule": null,
+    "detail": null,
+    "daily_run_ds": "2026-12-14",
+    "daily_run_age_h": 0.3,
+    "quarantine_share_pct": 0.153,
+    "max_quarantine_share_pct": 2.0,
+    "mart_age_h": 0.1
+   },
+   "candidate_ids": [
+    "376066",
+    "373224",
+    "373217",
+    "373151",
+    "376025",
+    "373229",
+    "373183",
+    "376014",
+    "376034",
+    "376046"
+   ],
+   "rejections": [],
+   "post_text": "Circle Michigan State vs. Gonzaga, Dec. 19, 5 p.m. ET on CBS. Michigan State is No. 4 in the AP poll, yet Gonzaga's net rating is higher: 20.3 to 18.1. The poll and the numbers disagree on who's better. No line yet.",
+   "footnotes": [
+    {
+     "id": "376034",
      "stat": "game_date_local",
      "value": "2026-12-19"
     },
     {
-     "id": "373220",
-     "stat": "home_ap_rank",
-     "value": "5"
-    },
-    {
-     "id": "373220",
+     "id": "376034",
      "stat": "tipoff_local",
-     "value": "2026-12-19T12:00:00"
+     "value": "2026-12-19T17:00:00"
     },
     {
      "id": "376034",
@@ -174,38 +319,41 @@
     },
     {
      "id": "376034",
-     "stat": "tipoff_local",
-     "value": "2026-12-19T17:00:00"
+     "stat": "away_net_rating",
+     "value": "20.3"
+    },
+    {
+     "id": "376034",
+     "stat": "home_net_rating",
+     "value": "18.1"
     }
    ]
   },
-  "tokens_in": 2792,
-  "tokens_out": 1195,
-  "post_len": 202
+  "tokens_in": 3372,
+  "tokens_out": 1000,
+  "post_len": 215
  },
  {
   "series": "upcoming",
   "model": "claude-sonnet-5-5",
-  "prompt_version": "v1",
+  "prompt_version": "v2",
   "outcome": "queued",
   "action": "queue_post",
   "decision": {
    "stories": [
     {
-     "id": "373216",
-     "why": "Ranked No. 13 Arizona on a neutral floor against Arkansas, in the early evening window."
-    },
-    {
-     "id": "376014",
-     "why": "No. 7 St. John's at home against DePaul, the highest-ranked home team among unused rows."
-    },
-    {
-     "id": "376046",
-     "why": "No. 19 BYU vs. San Diego State in the late window on a neutral floor."
+     "id": "373229",
+     "why": "Not used in earlier posts. No. 3 Houston against Florida State, with a large net rating gap, makes a clear one-game circle."
     }
    ],
    "attempts": 1,
-   "post_id": "756c6202-ccf3-4faa-a6b6-78d35f0be2d9"
+   "images": [
+    {
+     "path": "agent/fixtures/samples/upcoming-5.png",
+     "sha256": "730ac46c8c6b406d2d93bdf7e2f030c84b31d4e3e308e6032919f4ddc2d8e2a0"
+    }
+   ],
+   "post_id": "a769cce1-15a1-465c-94ad-07701b899401"
   },
   "evidence": {
    "gate": {
@@ -215,240 +363,55 @@
     "rule": null,
     "detail": null,
     "daily_run_ds": "2026-12-14",
-    "daily_run_age_h": 9.6,
-    "quarantine_share_pct": 0.145,
+    "daily_run_age_h": 0.3,
+    "quarantine_share_pct": 0.153,
     "max_quarantine_share_pct": 2.0,
-    "mart_age_h": 0.2
+    "mart_age_h": 0.1
    },
    "candidate_ids": [
     "376066",
     "373224",
+    "373217",
+    "373151",
     "376025",
     "373229",
     "373183",
     "376014",
     "376034",
-    "376046",
-    "373220",
-    "373216"
+    "376046"
    ],
    "rejections": [],
-   "post_text": "Dec. 19 has a night shift worth staying up for: No. 13 Arizona vs. Arkansas at 6:30 p.m. ET on ESPN. No. 7 St. John's hosts DePaul at 8:30 p.m. ET on Peacock. Then No. 19 BYU vs. San Diego State at 10 p.m. ET on USA Net. No line yet on any of them.",
+   "post_text": "Circle Florida State vs. Houston on Dec. 20, 1 p.m. ET. No. 3 Houston brings a 31.0 net rating; Florida State's is 15.0. No line yet, so nobody has put a number on that gap. Watch to see how it plays out.",
    "footnotes": [
     {
-     "id": "373216",
-     "stat": "game_date_local",
-     "value": "2026-12-19"
-    },
-    {
-     "id": "373216",
-     "stat": "home_ap_rank",
-     "value": "13"
-    },
-    {
-     "id": "373216",
-     "stat": "tipoff_local",
-     "value": "2026-12-19T18:30:00"
-    },
-    {
-     "id": "376014",
-     "stat": "home_ap_rank",
-     "value": "7"
-    },
-    {
-     "id": "376014",
-     "stat": "tipoff_local",
-     "value": "2026-12-19T20:30:00"
-    },
-    {
-     "id": "376046",
-     "stat": "away_ap_rank",
-     "value": "19"
-    },
-    {
-     "id": "376046",
-     "stat": "tipoff_local",
-     "value": "2026-12-19T22:00:00"
-    }
-   ]
-  },
-  "tokens_in": 2800,
-  "tokens_out": 1432,
-  "post_len": 248
- },
- {
-  "series": "upcoming",
-  "model": "claude-sonnet-5-5",
-  "prompt_version": "v1",
-  "outcome": "queued",
-  "action": "queue_post",
-  "decision": {
-   "stories": [
-    {
-     "id": "373183",
-     "why": "Ranked Indiana at home against Missouri; not used in earlier samples."
-    },
-    {
-     "id": "376025",
-     "why": "Ranked Ole Miss at home against NC State; not used in earlier samples."
-    }
-   ],
-   "attempts": 2,
-   "post_id": "7ad4e447-59fd-4360-b7e1-759b78472d6f"
-  },
-  "evidence": {
-   "gate": {
-    "series": "upcoming",
-    "mart": "mart_upcoming_games",
-    "status": "ok",
-    "rule": null,
-    "detail": null,
-    "daily_run_ds": "2026-12-14",
-    "daily_run_age_h": 9.6,
-    "quarantine_share_pct": 0.145,
-    "max_quarantine_share_pct": 2.0,
-    "mart_age_h": 0.2
-   },
-   "candidate_ids": [
-    "376066",
-    "373224",
-    "376025",
-    "373229",
-    "373183",
-    "376014",
-    "376034",
-    "376046",
-    "373220",
-    "373216"
-   ],
-   "rejections": [
-    {
-     "post_text": "Two ranked home teams have a visitor coming to town.\n\nDec. 18: No. 15 Indiana hosts Missouri at 5:30 p.m. ET on FS1. No line yet.\n\nDec. 19: No. 21 Ole Miss hosts NC State at 7 p.m. ET on ESPNU. No line yet.\n\nBoth ranked teams are playing in their own building.",
-     "reasons": [
-      "write numbers as digits, not 'Two'"
-     ]
-    }
-   ],
-   "post_text": "Ranked home teams with a visitor coming to town.\n\nDec. 18: No. 15 Indiana hosts Missouri at 5:30 p.m. ET on FS1. No line yet.\n\nDec. 19: No. 21 Ole Miss hosts NC State at 7 p.m. ET on ESPNU. No line yet.\n\nBoth ranked teams get to play in their own building.",
-   "footnotes": [
-    {
-     "id": "373183",
-     "stat": "game_date_local",
-     "value": "2026-12-18"
-    },
-    {
-     "id": "373183",
-     "stat": "home_ap_rank",
-     "value": "15"
-    },
-    {
-     "id": "373183",
-     "stat": "tipoff_local",
-     "value": "2026-12-18T17:30:00"
-    },
-    {
-     "id": "376025",
-     "stat": "game_date_local",
-     "value": "2026-12-19"
-    },
-    {
-     "id": "376025",
-     "stat": "home_ap_rank",
-     "value": "21"
-    },
-    {
-     "id": "376025",
-     "stat": "tipoff_local",
-     "value": "2026-12-19T19:00:00"
-    }
-   ]
-  },
-  "tokens_in": 6720,
-  "tokens_out": 1531,
-  "post_len": 256
- },
- {
-  "series": "upcoming",
-  "model": "claude-sonnet-5-5",
-  "prompt_version": "v1",
-  "outcome": "queued",
-  "action": "queue_post",
-  "decision": {
-   "stories": [
-    {
-     "id": "373183",
-     "why": "Missouri opens its week at Indiana, a ranked home team, on FS1."
-    },
-    {
-     "id": "373224",
-     "why": "Missouri then meets Illinois, ranked No. 2, at a neutral site. This gives a different angle: one team's week instead of a slate list."
-    }
-   ],
-   "attempts": 1,
-   "post_id": "38d4f00b-2eae-4bea-9936-488a8596d4d6"
-  },
-  "evidence": {
-   "gate": {
-    "series": "upcoming",
-    "mart": "mart_upcoming_games",
-    "status": "ok",
-    "rule": null,
-    "detail": null,
-    "daily_run_ds": "2026-12-14",
-    "daily_run_age_h": 9.6,
-    "quarantine_share_pct": 0.145,
-    "max_quarantine_share_pct": 2.0,
-    "mart_age_h": 0.2
-   },
-   "candidate_ids": [
-    "376066",
-    "373224",
-    "376025",
-    "373229",
-    "373183",
-    "376014",
-    "376034",
-    "376046",
-    "373220",
-    "373216"
-   ],
-   "rejections": [],
-   "post_text": "Missouri's week is a gauntlet. Dec. 18: at No. 15 Indiana, 5:30 p.m. ET on FS1. Dec. 20: Missouri vs. No. 2 Illinois, 7:30 p.m. ET on ESPN2, in nobody's building. No line yet on either game.",
-   "footnotes": [
-    {
-     "id": "373183",
-     "stat": "game_date_local",
-     "value": "2026-12-18"
-    },
-    {
-     "id": "373183",
-     "stat": "home_ap_rank",
-     "value": "15"
-    },
-    {
-     "id": "373183",
-     "stat": "tipoff_local",
-     "value": "2026-12-18T17:30:00"
-    },
-    {
-     "id": "373224",
+     "id": "373229",
      "stat": "game_date_local",
      "value": "2026-12-20"
     },
     {
-     "id": "373224",
-     "stat": "away_ap_rank",
-     "value": "2"
+     "id": "373229",
+     "stat": "tipoff_local",
+     "value": "2026-12-20T13:00:00"
     },
     {
-     "id": "373224",
-     "stat": "tipoff_local",
-     "value": "2026-12-20T19:30:00"
+     "id": "373229",
+     "stat": "away_ap_rank",
+     "value": "3"
+    },
+    {
+     "id": "373229",
+     "stat": "away_net_rating",
+     "value": "31.0"
+    },
+    {
+     "id": "373229",
+     "stat": "home_net_rating",
+     "value": "15.0"
     }
    ]
   },
-  "tokens_in": 2820,
-  "tokens_out": 1376,
-  "post_len": 190
+  "tokens_in": 3376,
+  "tokens_out": 1185,
+  "post_len": 204
  }
 ]

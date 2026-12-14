@@ -21,6 +21,7 @@ players as (
            sum(l.points) / count(*) as points, sum(l.rebounds) / count(*) as rebounds, sum(l.assists) / count(*) as assists,
            sum(l.fg3m) / count(*) as fg3m,
            sum(l.points) / nullif(2 * (sum(l.fga) + 0.44 * sum(l.fta)), 0) as true_shooting,
+           sum(l.minutes) / count(*) as minutes, sum(l.fgm) / nullif(sum(l.fga), 0) as fg_share,
            sum(l.fga) + 0.44 * sum(l.fta) as ts_attempts, max(l.game_date_local) as last_game_date
     from lines l join team_games t on t.team_id = l.team_id
     group by l.season, l.athlete_id, l.team_id, t.team_games
@@ -36,7 +37,10 @@ unpivoted as (
 )
 select u.category, rank() over (partition by u.category order by u.value desc) as leader_rank,
        u.season, u.athlete_id, u.player_name, u.team_id, tm.school as team, u.games, u.team_games, round(u.value, 3) as value,
-       u.last_game_date as as_of_game_date
+       u.last_game_date as as_of_game_date,
+       -- R-044: the same player's other numbers, so a post about one category can show all of them
+       round(u.minutes, 1) as mpg, round(u.points, 1) as ppg, round(u.rebounds, 1) as rpg, round(u.assists, 1) as apg,
+       round(u.fg3m, 1) as threes_pg, round(u.fg_share, 3) as fg_pct, round(u.true_shooting, 3) as ts_pct
 from unpivoted u
 left join (select team_id, school from {{ ref('stg_cbbd__teams') }} qualify row_number() over (partition by team_id order by season desc) = 1) tm
   on tm.team_id = u.team_id

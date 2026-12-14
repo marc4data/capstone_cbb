@@ -34,7 +34,8 @@ def tools() -> Tools:
         fixtures = os.environ.get("CBB_AGENT_FIXTURES")
         store = data.FixtureStore(fixtures) if fixtures else data.SnowflakeStore(tag)
         override = os.environ.get("CBB_AGENT_MAX_QUARANTINE_PCT")
-        _tools = Tools(store, load_config(), run, float(override) if override else None)
+        images = os.environ.get("CBB_AGENT_IMAGE_DIR")
+        _tools = Tools(store, load_config(), run, float(override) if override else None, Path(images) if images else None)
     return _tools
 
 

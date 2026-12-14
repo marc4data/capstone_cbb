@@ -13,16 +13,23 @@ from cbb.config import load_config, require_env
 
 SERIES = {"upcoming": "mart_upcoming_games", "slate": "mart_weekend_slate", "leaders": "mart_stat_leaders",
           "standouts": "mart_standout_games", "movers": "mart_ranking_movers"}
+# R-044: the companion mart of a series: what its graphic needs beyond the candidates
+EXTRA = {"movers": "mart_ranking_mover_results", "standouts": "mart_standout_game_logs"}
 _RANKS = "home_ap_rank, away_ap_rank, home_coaches_rank, away_coaches_rank"
 COLUMNS = {
     "mart_upcoming_games": f"game_id, game_date_local, tipoff_local, start_time_tbd, home_team, away_team, {_RANKS}, neutral_site, "
-                           "consensus_spread, consensus_total, has_line, matchup_score, tv, streaming",
-    "mart_weekend_slate": f"slate_rank, game_id, game_date_local, tipoff_local, home_team, away_team, {_RANKS}, consensus_spread, "
-                          "consensus_total, has_line, neutral_site, matchup_score, where_to_watch",
-    "mart_stat_leaders": "category, leader_rank, athlete_id, player_name, team, games, team_games, value, as_of_game_date",
+                           "consensus_spread, consensus_total, has_line, matchup_score, tv, streaming, home_net_rating, away_net_rating, score_rank",
+    "mart_weekend_slate": f"slate_rank, day_rank, game_id, game_date_local, tipoff_local, start_time_tbd, home_team, away_team, {_RANKS}, "
+                          "consensus_spread, consensus_total, has_line, neutral_site, matchup_score, tv, streaming, where_to_watch",
+    "mart_stat_leaders": "category, leader_rank, athlete_id, player_name, team, games, team_games, value, as_of_game_date, "
+                         "mpg, ppg, rpg, apg, threes_pg, fg_pct, ts_pct",
     "mart_standout_games": "candidate_id, candidate_type, game_id, athlete_id, game_date_local, player_name, team, opponent, points, "
                            "minutes, season_avg_before, prior_games, points_z, spread, team_score, opponent_score",
     "mart_ranking_movers": "season, poll_type, poll_date, team_id, team, rank, prev_rank, places_gained, move, days_since_prev_poll",
+    "mart_ranking_mover_results": "poll_type, poll_date, team_id, team, game_id, game_date_local, opponent, opponent_rank, site, "
+                                  "neutral_site, home_team, away_team, team_score, opponent_score, result",
+    "mart_standout_game_logs": "candidate_id, athlete_id, player_name, team, game_id, game_date_local, opponent, points, minutes, "
+                               "mean_before, sd_before, prior_games, is_standout",
 }
 RUN_LOG = "pipeline_run_log"
 
@@ -64,7 +71,11 @@ def shape(mart: str, row: dict) -> dict:
     r["id"] = str({"mart_upcoming_games": lambda: r["game_id"], "mart_weekend_slate": lambda: r["game_id"],
                    "mart_stat_leaders": lambda: f"{r['category']}:{r['athlete_id']}",
                    "mart_standout_games": lambda: r["candidate_id"],
-                   "mart_ranking_movers": lambda: f"{r['poll_type']}:{r['team_id']}"}[mart]())
+                   "mart_ranking_movers": lambda: f"{r['poll_type']}:{r['team_id']}",
+                   "mart_ranking_mover_results": lambda: f"{r['poll_type']}:{r['team_id']}:{r['game_id']}",
+                   "mart_standout_game_logs": lambda: f"{r['candidate_id']}:{r['game_id']}"}[mart]())
+    if mart == "mart_ranking_mover_results":
+        r["mover_id"] = f"{r['poll_type']}:{r['team_id']}"
     spread = r.get("consensus_spread")
     if spread is not None:                                              # negative = the home team is favoured
         r["favorite"] = r["home_team"] if spread < 0 else r["away_team"] if spread > 0 else "pick'em"
@@ -128,11 +139,16 @@ class SnowflakeStore:
             (queries.ident(require_env("DBT_SCHEMA_MARTS")), mart.upper())).fetchone()
         return row[0] if row else None
 
+    def featured_game_ids(self, year: int, week: int) -> set:
+        """Games already cited by a post of this ISO week that was not rejected, so another series can pick something else."""
+        sql = queries.featured_game_ids(require_env("SNOWFLAKE_DATABASE"), require_env("SNOWFLAKE_SCHEMA_OPS"))
+        return {int(r[0]) for r in self._execute(sql, (year, week)).fetchall()}
+
     def insert_post(self, p: dict) -> bool:
         sql = queries.insert_post(require_env("SNOWFLAKE_DATABASE"), require_env("SNOWFLAKE_SCHEMA_OPS"))
         cur = self._execute(sql, (p["post_id"], p["run_id"], p["series"], p["platform"], p["post_text"], p["post_len"],
                                   p["scheduled_for_utc"], p["embargo_until_utc"], p["review_status"], p["content_hash"],
-                                  json.dumps(p["source_rows"])))
+                                  json.dumps(p["source_rows"]), json.dumps(p["images"]), p["content_hash"]))
         return cur.fetchone()[0] == 1
 
     def insert_action(self, a: dict) -> None:
@@ -162,6 +178,9 @@ class FixtureStore:
 
     def mart_built_at(self, mart: str) -> datetime | None:
         return datetime.fromisoformat(self.meta["mart_built_at_utc"][mart])
+
+    def featured_game_ids(self, year: int, week: int) -> set:
+        return set()
 
     def insert_post(self, p: dict) -> bool:
         return True

@@ -4,10 +4,14 @@ from __future__ import annotations
 import hashlib
 import uuid
 from datetime import datetime, timezone
+from pathlib import Path
+from zoneinfo import ZoneInfo
 
+from cbb import render
 from cbb.mcp import data
 from cbb.mcp.validator import validate_post
 
+REPO = Path(__file__).resolve().parents[3]
 OUTCOMES = ("queued", "skipped_data_quality", "approved", "published_to_sandbox",
             "duplicate_not_queued", "rejected_by_validator", "no_candidates", "error")
 
@@ -18,9 +22,11 @@ def _utc(text: str) -> datetime:
 
 
 class Tools:
-    def __init__(self, store, cfg: dict, run_id: str, max_quarantine_pct: float | None = None):
+    def __init__(self, store, cfg: dict, run_id: str, max_quarantine_pct: float | None = None, image_dir: Path | None = None):
         """`max_quarantine_pct` can only tighten the configured limit: it is how the gate is demonstrated (section 6)."""
         self.store, self.cfg, self.run_id = store, cfg, run_id
+        # where a queued post's graphics are written; a dry run writes them only when a folder is given
+        self.image_dir = image_dir or (None if store.dry_run else REPO / "data" / "posts")
         limit = cfg["dq"]["max_quarantined_share_pct"]
         self.max_quarantine_pct = limit if max_quarantine_pct is None else min(limit, max_quarantine_pct)
 
@@ -48,11 +54,35 @@ class Tools:
             out.update(status="blocked", rule=blocked[0], detail=blocked[1])
         return out
 
+    def _extra(self, series: str) -> list[dict]:
+        mart = data.EXTRA.get(series)
+        return self.store.rows(mart) if mart else []
+
     def get_candidates(self, series: str, limit: int = 10) -> dict:
         mart = data.mart_for(series)
         limit = max(1, min(int(limit), 25))
-        return {"series": series, "mart": mart,
-                "candidates": data.candidates(mart, self.store.rows(mart), limit, self.store.now())}
+        now = self.store.now()
+        found = data.candidates(mart, self.store.rows(mart), limit, now)
+        if series == "movers":                       # the results behind each move, each citable by its own id
+            results = self._extra(series)
+            found = [{**c, "results": [{k: v for k, v in r.items() if k not in ("mover_id", "poll_date", "team_id")}
+                                       for r in results if r["mover_id"] == c["id"]]} for c in found]
+        year, week, _ = now.isocalendar()
+        used = self.store.featured_game_ids(year, week)
+        found = [{**c, "used_this_week": True} if c.get("game_id") in used else c for c in found]
+        return {"series": series, "mart": mart, "candidates": found}
+
+    def draw(self, series: str, cited: list[str]) -> list:
+        """The series' graphics, from mart rows only (AG-09)."""
+        as_of = self.store.now().replace(tzinfo=timezone.utc).astimezone(ZoneInfo(self.cfg["time"]["game_tz"])).date()
+        return render.render(series, self.store.rows(data.mart_for(series)), self._extra(series), cited, as_of, self.cfg)
+
+    def _paths(self, stem: str, images: list) -> list[dict]:
+        if self.image_dir is None:
+            return []
+        paths = [self.image_dir / f"{stem}{'' if i == 0 else f'-{i + 1}'}.png" for i in range(len(images))]
+        return [{"path": str(p.relative_to(REPO)) if p.is_relative_to(REPO) else str(p), "sha256": img.sha256}
+                for p, img in zip(paths, images)]
 
     def queue_post(self, series: str, platform: str, text: str, footnotes: list[dict], scheduled_for_utc: str) -> dict:
         mart = data.mart_for(series)
@@ -63,6 +93,8 @@ class Tools:
         if gate["status"] == "blocked":
             return {"status": "rejected", "reasons": [f"the gate is blocked: {gate['rule']}"]}
         rows = {r["id"]: r for r in self.store.rows(mart)}
+        if series == "movers":
+            rows.update({r["id"]: r for r in self._extra(series)})
         reasons = validate_post(text, footnotes, rows, limits[platform])
         if reasons:
             return {"status": "rejected", "reasons": reasons}
@@ -71,13 +103,20 @@ class Tools:
         content_hash = hashlib.sha256(f"{series}|{platform}|{year}-W{week:02d}".encode()).hexdigest()
         sources = [{"id": f["id"], "game_id": rows[f["id"]].get("game_id"), "player_id": rows[f["id"]].get("athlete_id"),
                     "stat": f["stat"], "value": rows[f["id"]][f["stat"]]} for f in footnotes]
-        post = {"post_id": str(uuid.uuid4()), "run_id": self.run_id, "series": series, "platform": platform, "post_text": text,
+        post_id = str(uuid.uuid4())
+        images = self.draw(series, list(dict.fromkeys(str(f["id"]) for f in footnotes)))
+        files = self._paths(post_id, images)
+        post = {"post_id": post_id, "images": files, "run_id": self.run_id, "series": series, "platform": platform, "post_text": text,
                 "post_len": len(text), "scheduled_for_utc": when, "embargo_until_utc": when, "review_status": "ready_for_review",
                 "content_hash": content_hash, "source_rows": sources}
         if not self.store.insert_post(post):
             return {"status": "duplicate", "post_id": None, "content_hash": content_hash,
                     "reasons": [f"{series} already has a {platform} post for ISO week {year}-W{week:02d}"]}
-        return {"status": "queued", "post_id": post["post_id"], "content_hash": content_hash, "post_len": len(text),
+        if files:
+            self.image_dir.mkdir(parents=True, exist_ok=True)
+            for f, img in zip(files, images):
+                (REPO / f["path"]).write_bytes(img.png)
+        return {"images": files, "status": "queued", "post_id": post["post_id"], "content_hash": content_hash, "post_len": len(text),
                 "review_status": post["review_status"], "dry_run": self.store.dry_run}
 
     def log_action(self, series: str, outcome: str, action: str, decision: dict, evidence: dict, model: str = "",

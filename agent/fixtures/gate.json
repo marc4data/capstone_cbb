@@ -1,17 +1,17 @@
 {
  "fixture": "FIXTURE (NFR-03): real rows frozen from the content marts, for tests and dry runs. Not current data.",
- "frozen_at_utc": "2026-12-14T22:31:29",
+ "frozen_at_utc": "2026-12-14T23:21:32",
  "latest_run": {
   "ds": "2026-12-14",
-  "airflow_run_id": "manual__2026-12-14T12:33:04.666851+00:00",
-  "recorded_at_utc": "2026-12-14T12:53:22",
-  "quarantine_share_pct": 0.145
+  "airflow_run_id": "scheduled__2026-12-14T12:00:00+00:00",
+  "recorded_at_utc": "2026-12-14T22:58:17",
+  "quarantine_share_pct": 0.153
  },
  "mart_built_at_utc": {
-  "mart_upcoming_games": "2026-12-14T22:21:40",
-  "mart_weekend_slate": "2026-12-14T22:28:39",
-  "mart_stat_leaders": "2026-12-14T22:21:38",
-  "mart_standout_games": "2026-12-14T22:21:44",
-  "mart_ranking_movers": "2026-12-14T22:21:20"
+  "mart_upcoming_games": "2026-12-14T23:10:07",
+  "mart_weekend_slate": "2026-12-14T23:10:10",
+  "mart_stat_leaders": "2026-12-14T23:21:22",
+  "mart_standout_games": "2026-12-14T23:10:05",
+  "mart_ranking_movers": "2026-12-14T23:10:01"
  }
 }

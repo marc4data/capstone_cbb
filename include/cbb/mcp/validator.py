@@ -11,12 +11,14 @@ _NUMBER_WORDS = re.compile(r"\b(two|three|four|five|six|seven|eight|nine|ten|ele
                            r"(?:second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth)-ranked)\b", re.I)
 _NUMBER = re.compile(r"\d+:\d{2}|\d*\.\d+|\d+")
 _SUPERLATIVE = re.compile(r"\b(best|most|highest|biggest|largest|lowest|top|leads?|leading|leaders?)\b", re.I)
-_UNSUPPORTED = re.compile(r"\b(unbeaten|undefeated|record-(?:high|breaking)|career[- ]high|season[- ]high)\b", re.I)
+_UNSUPPORTED = re.compile(r"\b(unbeaten|undefeated|record-(?:high|breaking)|career[- ]high|season[- ]high|role players?|bracket[- ]busters?|march madness)\b", re.I)
 _NO_LINE = re.compile(r"\bno (?:betting )?(?:lines?|spreads?|odds)\b", re.I)
 _MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"]
 _MONTH_DAY = re.compile(r"\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\.? (\d{1,2})\b")
 RANK_STATS = {"leader_rank", "slate_rank", "matchup_score", "points_z", "places_gained", "rank", "prev_rank",
-              "home_ap_rank", "away_ap_rank", "home_coaches_rank", "away_coaches_rank", "spread", "spread_points"}
+              "home_ap_rank", "away_ap_rank", "home_coaches_rank", "away_coaches_rank", "spread", "spread_points",
+              "opponent_rank", "score_rank", "day_rank"}
+SHARE_STATS = ("fg_pct", "ts_pct")
 SHARE_CATEGORY = "true_shooting_pct"
 
 
@@ -61,7 +63,7 @@ def _supports(token: str, after: str, stat: str, row: dict) -> bool:
     if isinstance(value, bool) or not isinstance(value, (int, float)) or ":" in token:
         return False
     number = abs(_decimal(value))
-    share = row.get("category") == SHARE_CATEGORY and stat == "value"
+    share = stat in SHARE_STATS or (row.get("category") == SHARE_CATEGORY and stat == "value")
     if after.startswith("%"):
         if not share:
             return False

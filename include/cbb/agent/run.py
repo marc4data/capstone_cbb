@@ -66,6 +66,8 @@ async def run_series(client, drafter_for, series: str, cfg: dict, scheduled_for_
             result = await call(client, "queue_post", series=series, platform=platform, text=draft["post_text"],
                                 footnotes=draft["footnotes"], scheduled_for_utc=scheduled_for_utc)
             decision = {"stories": draft["stories"], "attempts": attempt + 1}
+            if result.get("images"):
+                decision["images"] = result["images"]
             evidence.update(post_text=draft["post_text"], footnotes=draft["footnotes"])
             if result["status"] == "queued":
                 return {**await log("queued", "queue_post", {**decision, "post_id": result["post_id"]}, evidence, drafter),
@@ -99,10 +101,28 @@ async def main_async(args) -> dict:
     return {**out, "run_id": run_id}
 
 
+def render_only(args) -> dict:
+    """Draw a series' graphic from the live marts (or the fixtures) without drafting or queueing anything."""
+    from cbb.mcp import data
+    from cbb.mcp.service import REPO, Tools
+    tag = {"dag": args.dag, "task": f"render_{args.series}", "ds": args.ds, "run": args.run or f"manual-{uuid.uuid4()}"}
+    store = data.FixtureStore(args.fixtures) if args.fixtures else data.SnowflakeStore(tag)
+    images = Tools(store, load_config(), tag["run"]).draw(args.series, [])
+    folder = REPO / "data" / "previews"
+    folder.mkdir(parents=True, exist_ok=True)
+    paths = []
+    for i, image in enumerate(images):
+        path = folder / f"{args.series}{'' if i == 0 else f'-{i + 1}'}.png"
+        path.write_bytes(image.png)
+        paths.append(str(path.relative_to(REPO)))
+    return {"series": args.series, "images": paths}
+
+
 def main(argv=None) -> None:
     load_dotenv(INCLUDE.parent / ".env")
     ap = argparse.ArgumentParser()
     ap.add_argument("--series", required=True)
+    ap.add_argument("--render-only", action="store_true", help="draw the graphic only: no Claude call, nothing queued")
     ap.add_argument("--dag", default="manual")
     ap.add_argument("--task", default="")
     ap.add_argument("--ds", default=date.today().isoformat())
@@ -110,7 +130,8 @@ def main(argv=None) -> None:
     ap.add_argument("--scheduled-for", default="")
     ap.add_argument("--fixtures", help="dry run on this fixture folder: nothing is written")
     ap.add_argument("--max-quarantine-pct", type=float, help="tighten the gate, to demonstrate a blocked series")
-    out = asyncio.run(main_async(ap.parse_args(argv)))
+    args = ap.parse_args(argv)
+    out = render_only(args) if args.render_only else asyncio.run(main_async(args))
     print(json.dumps(out, default=str))
 
 

@@ -26,7 +26,7 @@ def freeze() -> None:
     store = data.SnowflakeStore(tag)
     FOLDER.mkdir(parents=True, exist_ok=True)
     now, last = store.now(), store.latest_run()
-    for mart in data.SERIES.values():
+    for mart in [*data.SERIES.values(), *data.EXTRA.values()]:
         rows = sorted(store.rows(mart), key=lambda r: r["id"])
         (FOLDER / f"{mart}.json").write_text(
             '{"fixture": "%s", "mart": "%s", "rows": [\n' % (LABEL, mart) + ",\n".join(json.dumps(r) for r in rows) + "\n]}\n")
@@ -39,13 +39,19 @@ def freeze() -> None:
 
 async def series_samples(series: str, cfg: dict, frozen_at: str) -> list[dict]:
     out: list[dict] = []
-    env = {"CBB_AGENT_FIXTURES": str(FOLDER), "CBB_RUN": f"fixture-{series}", "CBB_DAG": "manual", "CBB_TASK": "agent_samples"}
+    env = {"CBB_AGENT_FIXTURES": str(FOLDER), "CBB_RUN": f"fixture-{series}", "CBB_DAG": "manual", "CBB_TASK": "agent_samples",
+           "CBB_AGENT_IMAGE_DIR": str(FOLDER / "samples")}
     async with Client(run.server_params(env)) as client:
         for k in range(1, SAMPLES + 1):
             used = "; ".join(s["why_ids"] for s in out)
             note = (f"This is sample {k} of {SAMPLES}. Take a different angle and, where the finalists allow, different rows "
                     f"from these already used: {used}.\n" if out else "")
             r = await run.run_series(client, run.claude_drafter(cfg, f"fixture-{series}-{k}"), series, cfg, frozen_at + "Z", note)
+            images = r["decision"].get("images", [])
+            for n, image in enumerate(images, 1):                       # stable names: <series>-<sample>[-<image>].png
+                name = f"{series}-{k}{'' if n == 1 else f'-{n}'}.png"
+                (REPO / image["path"]).replace(FOLDER / "samples" / name)
+                image["path"] = f"agent/fixtures/samples/{name}"
             out.append({**r, "why_ids": ", ".join(s["id"] for s in r["decision"].get("stories", []))})
             print(series, k, r["outcome"], r["tokens_in"], r["tokens_out"], flush=True)
     return out
@@ -60,6 +66,7 @@ def write_samples(series: str, results: list[dict]) -> None:
         lines += [f"## Sample {k}: {r['outcome']}, {len(ev.get('post_text', ''))} characters, "
                   f"attempts {r['decision'].get('attempts', '-')}", "", "```", ev.get("post_text", "(none)"), "```", "", "Why these:"]
         lines += [f"- `{s['id']}`: {s['why']}" for s in r["decision"].get("stories", [])]
+        lines += [""] + [f"![{series} sample {k}]({Path(i['path']).name})" for i in r["decision"].get("images", [])]
         lines += ["", "Footnotes: " + "; ".join(f"`{f['id']}.{f['stat']}` = {f['value']}" for f in ev.get("footnotes", [])), ""]
         for rej in ev.get("rejections", []):
             lines += ["Rejected draft: " + rej["post_text"].replace("\n", " / "), *[f"- {x}" for x in rej["reasons"]], ""]

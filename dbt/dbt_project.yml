@@ -23,8 +23,9 @@ vars:
     standout: {min_points: 20, min_points_z: 2.5, min_minutes: 20, min_prior_games: 5, window_days: 7, max_player_games: 10}
     upset: {min_spread: 3.0}
     leaders: {top_n: 10, min_games_share: 0.6, min_ts_attempts: 100}
-    upcoming: {days: 7}
-    weekend_slate: {top_n: 10}
+    upcoming: {days: 7, top_n: 10}
+    slate: {games_per_day: 20}
+    movers: {big_move_min_places: 4}
     matchup_score: {w_strength: 0.5, w_closeness: 0.3, w_ranked: 0.2, spread_cap: 15}
     polls: [AP Top 25, Coaches Poll]
     max_poll_age_days: 9

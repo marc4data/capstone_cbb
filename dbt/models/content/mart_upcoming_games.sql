@@ -52,5 +52,8 @@ scored as (
     left join typical typ on typ.season = g.season
     left join tv on tv.game_id = g.game_id
 )
-select *, round(100 * ({{ m['w_strength'] }} * strength + {{ m['w_closeness'] }} * closeness + {{ m['w_ranked'] }} * ranked), 1) as matchup_score
-from scored
+select s.*, row_number() over (order by matchup_score desc, game_id) as score_rank   -- R-044: 1 is the best game coming up
+from (
+    select *, round(100 * ({{ m['w_strength'] }} * strength + {{ m['w_closeness'] }} * closeness + {{ m['w_ranked'] }} * ranked), 1) as matchup_score
+    from scored
+) s
