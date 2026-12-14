@@ -68,12 +68,31 @@ def check_pool(client, cfg) -> dict:
     return {"remaining": pool["remainingCalls"], "used": pool["usedCalls"], "limit": pool["monthlyLimit"]}
 
 
-def make_catalog(env=None):
+def catalog_properties(timeouts: dict, botocore_session=None, env=None) -> dict:
+    """PyIceberg catalog properties with every network wait bounded (R-023): S3 through pyarrow, Glue through botocore."""
+    env = env if env is not None else os.environ
+    props = {"type": "glue", "warehouse": require_env("GLUE_WAREHOUSE", env),
+             "client.region": env.get("AWS_DEFAULT_REGION") or "us-west-2",
+             "s3.connect-timeout": str(timeouts["s3_connect_s"]), "s3.request-timeout": str(timeouts["s3_request_s"])}
+    if botocore_session is not None:
+        props["botocore_session"] = botocore_session
+    return props
+
+
+def glue_botocore_session(timeouts: dict):
+    """A botocore session whose clients (the Glue catalog's) use the configured connect and read timeouts."""
+    import botocore.session
+    from botocore.config import Config
+    session = botocore.session.get_session()
+    session.set_default_client_config(Config(connect_timeout=timeouts["glue_connect_s"], read_timeout=timeouts["glue_read_s"]))
+    return session
+
+
+def make_catalog(env=None, cfg=None):
     """The Glue Iceberg catalog from the environment (class infrastructure: Glue in us-west-2, S3 warehouse)."""
     from pyiceberg.catalog import load_catalog
-    env = env if env is not None else os.environ
-    return load_catalog("glue", **{"type": "glue", "warehouse": require_env("GLUE_WAREHOUSE", env),
-                                   "client.region": env.get("AWS_DEFAULT_REGION") or "us-west-2"})
+    timeouts = (cfg or load_config())["timeouts"]
+    return load_catalog("glue", **catalog_properties(timeouts, glue_botocore_session(timeouts), env))
 
 
 def iceberg_target(dataset: str, env=None) -> str:

@@ -81,6 +81,8 @@ SPECS = {d.name: d for d in (
                       Col("status", StringType(), _str("status"))), ("season", "game_date"), ("game_id",)),
     Dataset("games_media", (SEASON, Col("game_date", DateType(), _date("startDate")), Col("game_id", LongType(), _int("gameId"))),
             ("season", "game_date"), ("game_id",)),
+    Dataset("lines", (SEASON, Col("game_date", DateType(), _date("startDate")), Col("game_id", LongType(), _int("gameId"))),
+            ("season", "game_date"), ("game_id",)),
     Dataset("games_teams", (SEASON, Col("game_date", DateType(), _date("startDate")), Col("game_id", LongType(), _int("gameId")), TEAM),
             ("season", "game_date"), ("game_id", "team_id"), coverage=True),
     Dataset("games_players", (SEASON, Col("game_date", DateType(), _date("startDate")), Col("game_id", LongType(), _int("gameId")), TEAM),

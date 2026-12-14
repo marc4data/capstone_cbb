@@ -17,6 +17,15 @@ budget:                                # CBBD Tier 3, shared with the football p
   live_step_down_at: 0.80              # OP-02: at 80% of the live cap the high tier steps down to low
   pool_reserve: 10000                  # a daily run refuses to start if the shared pool (GET /info) has fewer calls left
 
+timeouts:                              # R-023: every network read is bounded, so an unattended run fails (and retries) instead of hanging
+  s3_connect_s: 10                     # PyIceberg/pyarrow S3: "s3.connect-timeout" (pyiceberg 0.12.0)
+  s3_request_s: 60                     # "s3.request-timeout"
+  glue_connect_s: 10                   # Glue catalog calls: botocore Config.connect_timeout (boto3 1.44.23)
+  glue_read_s: 60                      # botocore Config.read_timeout
+  snowflake_login_s: 30                # snowflake-connector-python 4.8.1: login_timeout
+  snowflake_network_s: 60              # network_timeout
+  snowflake_statement_s: 1200          # session parameter STATEMENT_TIMEOUT_IN_SECONDS (the account default is 172800 s, two days)
+
 daily:                                 # FR-05
   lookback_days: 3
   # windowed endpoints: dataset, endpoint, row cap per call, natural key (OP-26: all calls carry the run tag)
@@ -25,10 +34,14 @@ daily:                                 # FR-05
     - {dataset: games_media,   endpoint: games/media,   cap: 3000, key: gameId}
     - {dataset: games_teams,   endpoint: games/teams,   cap: 3000, key: [gameId, teamId]}
     - {dataset: games_players, endpoint: games/players, cap: 1000, key: [gameId, teamId]}
+    - {dataset: lines,         endpoint: lines,         cap: 3000, key: gameId}   # R-025: raw betting lines are in scope (betting models are not)
   per_date:                            # plays/date takes a UTC date
     - {dataset: plays_date, endpoint: plays/date, key: id}
   season_wide:                         # refreshed in full each day
     - {dataset: rankings, endpoint: rankings, key: [season, week, pollType, teamId]}
+    - {dataset: stats_player_season, endpoint: stats/player/season, key: [season, teamId, athleteId]}   # R-026
+    - {dataset: ratings_adjusted,    endpoint: ratings/adjusted,    key: [season, teamId]}
+    - {dataset: teams,               endpoint: teams,               key: id}
 
 live:                                  # FR-10, FR-11 (decision D4: confirm at phase 4)
   high_threshold: 10

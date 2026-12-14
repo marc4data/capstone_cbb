@@ -15,9 +15,9 @@ from pathlib import Path
 
 from cbb.iceberg import datasets, wap
 
-ORDER = ["games", "games_media", "games_teams", "games_players", "plays_date", "rankings", "teams", "stats_player_season",
+ORDER = ["games", "games_media", "lines", "games_teams", "games_players", "plays_date", "rankings", "teams", "stats_player_season",
          "ratings_adjusted", "conferences", "conferences_history", "plays_types"]
-WINDOWED = {"games", "games_media", "games_teams", "games_players"}
+WINDOWED = {"games", "games_media", "lines", "games_teams", "games_players"}
 SEASON_FILES = {"rankings", "teams", "stats_player_season", "ratings_adjusted"}
 REFERENCE = {"conferences", "conferences_history", "plays_types"}
 

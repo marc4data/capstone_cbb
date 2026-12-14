@@ -17,13 +17,17 @@ def _der_private_key(environ):
 
 
 @contextmanager
-def connect(environ=None, warehouse_var="SNOWFLAKE_WAREHOUSE_LOAD"):
+def connect(environ=None, warehouse_var="SNOWFLAKE_WAREHOUSE_LOAD", timeouts=None):
+    """Open Snowflake with every wait bounded (R-023): login, network and, server side, one statement."""
     import snowflake.connector
+    from cbb.config import load_config
     env = environ if environ is not None else os.environ
+    t = timeouts or load_config()["timeouts"]
     conn = snowflake.connector.connect(
         account=require_env("SNOWFLAKE_ACCOUNT", env), user=require_env("SNOWFLAKE_USER", env),
         role=require_env("SNOWFLAKE_ROLE", env), warehouse=require_env(warehouse_var, env),
-        private_key=_der_private_key(env), login_timeout=30, network_timeout=60)
+        private_key=_der_private_key(env), login_timeout=t["snowflake_login_s"], network_timeout=t["snowflake_network_s"],
+        session_parameters={"STATEMENT_TIMEOUT_IN_SECONDS": int(t["snowflake_statement_s"])})
     try:
         yield conn
     finally:

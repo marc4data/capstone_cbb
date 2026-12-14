@@ -1,0 +1,42 @@
+"""OP-23: every DAG in dags/ imports and carries the reference defaults. Runs the probe with the Airflow interpreter (.venv,
+owned by Astro); skipped where that interpreter is not present."""
+import json
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+AIRFLOW_PYTHON = ROOT / ".venv" / "bin" / "python"
+
+
+@pytest.fixture(scope="module")
+def probe(tmp_path_factory):
+    if not AIRFLOW_PYTHON.exists():
+        pytest.skip("no .venv (Astro/Airflow interpreter)")
+    home = tmp_path_factory.mktemp("af_home")
+    env = {**os.environ, "AIRFLOW_HOME": str(home), "AIRFLOW__CORE__LOAD_EXAMPLES": "False", "PYTHONPATH": str(ROOT / "include"),
+           "PYTHONDONTWRITEBYTECODE": "1"}
+    done = subprocess.run([str(AIRFLOW_PYTHON), str(ROOT / "tests" / "dag_probe.py"), str(ROOT / "dags")], capture_output=True, text=True, env=env, timeout=300)
+    line = next((l for l in done.stdout.splitlines() if l.startswith("PROBE_JSON=")), None)
+    assert line, f"probe printed no result:\n{done.stdout[-800:]}\n{done.stderr[-800:]}"
+    return json.loads(line.removeprefix("PROBE_JSON="))
+
+
+def test_every_dag_imports_without_errors(probe):
+    assert probe["import_errors"] == {}
+    assert "cbb_daily" in probe["dags"]
+
+
+def test_every_dag_carries_the_reference_defaults(probe):
+    for dag_id, d in probe["dags"].items():
+        assert d["is_paused_upon_creation"] is True, dag_id
+        assert d["max_active_runs"] == 1, dag_id
+        assert d["catchup"] is False, dag_id                          # set explicitly: past dates are backfilled on purpose
+        assert d["dagrun_timeout"], dag_id
+        assert d["retries"] == 2 and d["retry_exponential_backoff"] is True, dag_id
+        assert d["max_retry_delay"] and d["execution_timeout"], dag_id
+        assert d["doc_md"] is True and d["start_date_utc"] is True, dag_id
+        assert d["task_count"] > 0, dag_id

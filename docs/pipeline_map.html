@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>cbb pipeline map</title>
+<style>
+:root{
+  --bg:#f4f4f1; --panel:#fff; --ink:#1c1c1a; --muted:#6c6c66; --line:#dcdcd6; --soft:#ecece7;
+  --built:#2563eb; --built-bg:#eef3ff; --planned:#9b9b94; --log:#c2410c; --log-bg:#fff1e8;
+  --hl:#fff4c2; --hl-edge:#d99a00; --ok:#15803d; --dark:#23231f;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font:13px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;color:var(--ink);background:var(--bg)}
+a{color:var(--built)}
+code,pre{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11.5px}
+/* top bar */
+.top{position:sticky;top:0;z-index:20;background:var(--dark);color:#fff;padding:10px 18px 0}
+.top h1{font-size:16px;margin:0 0 2px;font-weight:650}
+.top .meta{color:#bdbdb5;font-size:12px}
+.stats{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+.stat{background:#33332e;border-radius:6px;padding:4px 9px;font-size:12px}
+.stat b{color:#fff;font-size:13px}
+.tabs{display:flex;gap:2px;margin-top:6px}
+.tab{padding:7px 14px;border-radius:7px 7px 0 0;cursor:pointer;color:#cfcfc8;background:#2e2e2a;border:none;font:inherit}
+.tab.on{background:var(--bg);color:var(--ink);font-weight:600}
+/* toolbar */
+.toolbar{display:flex;gap:14px;align-items:center;flex-wrap:wrap;padding:10px 18px;background:var(--bg);border-bottom:1px solid var(--line);position:sticky;top:var(--toph,118px);z-index:15}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:7px;overflow:hidden;background:var(--panel)}
+.seg button{border:none;background:none;padding:5px 10px;cursor:pointer;font:inherit;color:var(--muted)}
+.seg button.on{background:var(--dark);color:#fff}
+.tb-label{color:var(--muted);font-size:12px;margin-right:4px}
+.search{padding:6px 9px;border:1px solid var(--line);border-radius:7px;min-width:220px;font:inherit}
+.chk{display:inline-flex;gap:5px;align-items:center;color:var(--muted);cursor:pointer}
+.btn{border:1px solid var(--line);background:var(--panel);border-radius:7px;padding:5px 10px;cursor:pointer;font:inherit}
+.btn:hover{border-color:#bbb}
+.legend{display:flex;gap:14px;color:var(--muted);font-size:12px;margin-left:auto}
+.legend i{display:inline-block;width:16px;height:11px;border-radius:3px;vertical-align:-1px;margin-right:4px;border:1.5px solid var(--built);background:var(--built-bg)}
+.legend i.p{border:1.5px dashed var(--planned);background:#fafaf8}
+.legend i.l{width:auto;height:auto;border:none;background:var(--log);color:#fff;border-radius:8px;padding:0 5px;font-style:normal;font-size:10px}
+/* layout */
+main{padding:14px 18px 60px;transition:margin-right .2s}
+body.drawer-open main,body.drawer-open .top,body.drawer-open .toolbar{margin-right:400px}
+.top,.toolbar{transition:margin-right .2s}
+.view{display:none}.view.on{display:block}
+.hint{color:var(--muted);margin:0 0 10px}
+/* map */
+.mapwrap{overflow:auto;border:1px solid var(--line);border-radius:10px;background:var(--panel);max-height:calc(100vh - 230px)}
+.grid{display:grid;grid-template-columns:170px repeat(7,minmax(160px,1fr));min-width:1300px;transform-origin:0 0}
+.ch{position:sticky;top:0;z-index:3;background:var(--dark);color:#fff;padding:7px 9px;font-weight:600;font-size:12px}
+.ch small{display:block;font-weight:400;color:#bdbdb5;font-size:11px}
+.lh{position:sticky;left:0;z-index:2;padding:9px 10px;border-top:1px solid var(--line);background:#f7f7f3;cursor:pointer;user-select:none}
+.lh b{display:flex;gap:6px;align-items:center}
+.lh .car{color:var(--muted);font-size:10px;width:10px}
+.lh small{display:block;color:var(--muted);font-size:11px}
+.lh .cnt{font-size:11px;color:var(--muted);font-weight:400}
+.cell{border-top:1px solid var(--line);border-left:1px solid var(--soft);padding:6px;display:flex;flex-direction:column;gap:5px;min-height:34px}
+.lane-odd{background:#fcfcfa}
+.collapsed .cell{min-height:26px;padding:4px 6px}
+.collapsed .cell .box{display:none}
+.mini{display:none;font-size:11px;color:var(--muted)}
+.collapsed .mini{display:block}
+.box{position:relative;border:1.5px solid var(--built);background:var(--built-bg);border-radius:7px;padding:5px 7px;cursor:pointer;transition:box-shadow .1s}
+.box:hover{box-shadow:0 1px 6px rgba(0,0,0,.12)}
+.box.planned{border:1.5px dashed var(--planned);background:#fafaf8;color:#55554f}
+.box .nm{font-weight:600;font-size:12px;word-break:break-word}
+.box .pth{font-size:10.5px;color:var(--muted);word-break:break-all}
+.box .ds{font-size:11.5px;color:#3d3d39;margin-top:2px}
+.over .box .ds,.over .box .pth{display:none}
+.badges{display:flex;gap:3px;flex-wrap:wrap;margin-top:4px}
+.lb{display:inline-block;background:var(--log);color:#fff;border-radius:9px;padding:0 6px;font-size:10px;font-weight:600;text-decoration:none;line-height:16px}
+.lb:hover{background:#9a3412}
+.lb.p{background:var(--planned)}
+.lb.v{background:#fff;color:var(--log);border:1px solid var(--log);line-height:14px}
+.box.sel{outline:2.5px solid var(--hl-edge);background:var(--hl)}
+.box.rel{background:var(--hl)}
+.box.dim{opacity:.28}
+.box.hide{display:none}
+/* drawer */
+.drawer{position:fixed;top:0;right:0;width:400px;height:100vh;background:var(--panel);border-left:1px solid var(--line);box-shadow:-4px 0 18px rgba(0,0,0,.08);transform:translateX(100%);transition:transform .2s;z-index:30;overflow-y:auto;padding:16px 18px 40px}
+body.drawer-open .drawer{transform:none}
+.drawer .x{position:absolute;top:10px;right:12px;border:none;background:none;font-size:20px;cursor:pointer;color:var(--muted)}
+.drawer h3{margin:4px 26px 2px 0;font-size:16px}
+.drawer .kind{color:var(--muted);font-size:12px}
+.status{display:inline-block;font-size:11px;border-radius:9px;padding:1px 8px;margin:6px 0;font-weight:600}
+.status.built{background:#dcfce7;color:var(--ok)}
+.status.planned{background:#eeeeea;color:#55554f}
+.sec{margin-top:13px}
+.sec h4{margin:0 0 5px;font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+.chips{display:flex;flex-wrap:wrap;gap:5px}
+.chip{border:1px solid var(--line);border-radius:12px;padding:2px 9px;font-size:12px;cursor:pointer;background:#fafaf8;text-decoration:none;color:var(--ink)}
+.chip:hover{border-color:var(--built)}
+.chip.log{border-color:#f3c3a5;background:var(--log-bg);color:#9a3412}
+.chip.req{cursor:default;background:#f2f2ee}
+.drawer ul{margin:0;padding-left:18px}
+.drawer li{margin:2px 0}
+pre{background:#1f1f1c;color:#f3f3ee;padding:9px 10px;border-radius:7px;overflow-x:auto;white-space:pre;margin:0;position:relative}
+.copy{position:absolute;top:5px;right:6px;font-size:10.5px;border:1px solid #555;background:#2c2c28;color:#ddd;border-radius:5px;padding:1px 6px;cursor:pointer}
+/* daily run */
+.lanehead{font-weight:650;margin:18px 0 8px;font-size:14px}
+.steps{display:flex;gap:0;overflow-x:auto;padding-bottom:6px;align-items:stretch}
+.step{flex:0 0 250px;background:var(--panel);border:1.5px solid var(--built);border-radius:10px;padding:10px 11px;cursor:pointer;position:relative}
+.step.planned{border-style:dashed;border-color:var(--planned)}
+.step:hover{box-shadow:0 1px 8px rgba(0,0,0,.12)}
+.arrow{flex:0 0 26px;display:flex;align-items:center;justify-content:center;color:#a5a59e;font-size:20px}
+.step .n{font-size:11px;color:var(--muted)}
+.step h5{margin:2px 0 4px;font-size:13.5px}
+.step .what{font-size:12px;margin-bottom:6px}
+.kv{font-size:11.5px;margin:3px 0}
+.kv span{color:var(--muted)}
+.fail{font-size:11.5px;color:#9a3412;margin-top:5px}
+.sub-list{font-size:11.5px;margin:4px 0 0;padding-left:16px}
+/* logs */
+.logs{display:grid;grid-template-columns:repeat(auto-fill,minmax(520px,1fr));gap:12px}
+.lc{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px;scroll-margin-top:var(--stick,230px);transition:background .6s}
+.lc.flash{background:var(--hl)}
+.lc.planned{opacity:.8;border-style:dashed}
+.lc h3{margin:0;font-size:15px;display:flex;gap:8px;align-items:center}
+.lc .where{color:var(--muted);font-size:12px;margin:3px 0 6px}
+.lc table{border-collapse:collapse;width:100%;font-size:12px;margin-top:4px}
+.lc td{border-top:1px solid var(--soft);padding:3px 6px;vertical-align:top}
+.lc td:first-child{white-space:nowrap;font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#9a3412}
+.lc .grain{font-size:12px;margin:4px 0}
+.lc .lim{font-size:11.5px;color:var(--muted);margin-top:6px}
+.joinkey{background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--log);border-radius:8px;padding:10px 12px;margin-bottom:12px}
+/* files */
+.ftable{width:100%;border-collapse:collapse;background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.ftable th{background:var(--dark);color:#fff;text-align:left;padding:7px 9px;font-size:12px;position:sticky;top:0}
+.ftable td{border-top:1px solid var(--soft);padding:6px 9px;vertical-align:top}
+.ftable tr{cursor:pointer}
+.ftable tr:hover td{background:#fafaf3}
+footer{color:var(--muted);font-size:12px;margin-top:20px}
+</style>
+</head>
+<body>
+<div class="top" id="top">
+  <h1>cbb pipeline map: who runs what, in which layer, and where it logs</h1>
+  <div class="meta">Built from the repo at <code>6998987</code> on 2026-12-13 (R-027). Solid = built and proven; dashed = planned in REQUIREMENTS.md. Numbers are from the R-005 and R-006 reports.</div>
+  <div class="stats" id="stats"></div>
+  <div class="tabs" id="tabs">
+    <button class="tab on" data-v="map">Map</button>
+    <button class="tab" data-v="run">Daily run, step by step</button>
+    <button class="tab" data-v="logs">Logs</button>
+    <button class="tab" data-v="files">All pieces</button>
+  </div>
+</div>
+<div class="toolbar" id="toolbar">
+  <span><span class="tb-label">View</span><span class="seg" id="mode"><button data-m="over" class="on">Overview</button><button data-m="detail">Detail</button></span></span>
+  <span><span class="tb-label">Zoom</span><span class="seg"><button id="zout">−</button><button id="zval" style="min-width:52px">100%</button><button id="zin">+</button><button id="zfit">Fit</button></span></span>
+  <span class="seg"><button id="expand">Expand lanes</button><button id="collapse">Collapse lanes</button></span>
+  <input class="search" id="q" placeholder="Search: file, table, task, requirement…">
+  <label class="chk"><input type="checkbox" id="showPlanned" checked> planned</label>
+  <span class="legend"><span><i></i>built</span><span><i class="p"></i>planned</span><span><i class="l">4</i>writes log 4</span><span><i class="l" style="background:#fff;color:var(--log);border:1px solid var(--log)">4</i>holds / shows log 4</span></span>
+</div>
+
+<main>
+  <section class="view on" id="v-map">
+    <p class="hint">Columns are pipeline layers, rows are the tool that runs each piece. <b>Click a piece</b> for its details; the pieces it calls and is called by light up. <b>Click a lane name</b> to fold it. <b>Click an orange number</b> to jump to that log (filled = the piece writes it, outlined = it holds or shows it).</p>
+    <div class="mapwrap" id="mapwrap"><div class="grid over" id="grid"></div></div>
+  </section>
+
+  <section class="view" id="v-run">
+    <p class="hint">What happens when <code>cbb_daily</code> runs, in order. Every task carries the tag <code>{dag, task, ds, run}</code>. Click a step for its details.</p>
+    <div class="lanehead">Daily: Airflow <code>cbb_daily</code>, <code>@daily</code> at 00:00 UTC (4 PM Pacific), the run date plus a 3-day look-back</div>
+    <div class="steps" id="steps-daily"></div>
+    <div class="lanehead">One-time: the historical load (done in R-006, no API calls)</div>
+    <div class="steps" id="steps-backfill"></div>
+    <div class="lanehead">Planned after the raw layer</div>
+    <div class="steps" id="steps-planned"></div>
+  </section>
+
+  <section class="view" id="v-logs">
+    <div class="joinkey"><b>One key joins every log.</b> Each task carries the tag <code>{"dag","task","ds","run"}</code> (<code>include/cbb/airflow_common.py</code>). It is the Snowflake <code>QUERY_TAG</code> (log 4), the <code>tag</code> column of the API call log (log 1), <code>dag_id</code> / <code>ds</code> / <code>airflow_run_id</code> in the run log (log 2), and the <code>cbb-run</code> property on each Iceberg snapshot (log 5). Query 3 in <code>sql/observability.sql</code> follows one run across all of them.</div>
+    <div class="logs" id="logcards"></div>
+  </section>
+
+  <section class="view" id="v-files">
+    <p class="hint">Every piece on the map, searchable with the box above. Click a row for its details.</p>
+    <table class="ftable"><thead><tr><th>Piece</th><th>Path</th><th>Lane</th><th>Layer</th><th>Status</th><th>Logs</th><th>Requests</th></tr></thead><tbody id="ftbody"></tbody></table>
+  </section>
+  <footer>Regenerate this page whenever a round changes a file it names (register row R-027). Not yet confirmed: the per-task log path of the standalone Airflow instance (R-020 reports it).</footer>
+</main>
+
+<aside class="drawer" id="drawer"><button class="x" onclick="closeDrawer()">×</button><div id="dbody"></div></aside>
+
+<script>
+const OPS = 'BOOTCAMP.STUDENT_MALEX_CBB_OPS';
+const RAWDB = 'DAY1_GLUE."malex_cbb"';
+const STATS = [
+  ['12', 'raw Iceberg tables (13 with lines, R-025)'],
+  ['4,032,273', 'raw rows, Snowflake = PyIceberg'],
+  ['3,950,386', 'plays (FR-40 > 1M)'],
+  ['2025-11-03 → 2026-12-12', 'plays loaded'],
+  ['5,889 / 75,000', 'API calls used this month (last read, R-005)'],
+  ['paused', 'cbb_daily in Airflow until R-020'],
+];
+const LANES = [
+  ['airflow', 'Airflow', 'Astro standalone, :8081'],
+  ['cli', 'Run by hand', 'scripts/, from .venv'],
+  ['py', 'Python package', 'include/cbb/'],
+  ['store', 'Storage', 'local disk · S3 · Glue'],
+  ['sf', 'Snowflake', 'DAY1_GLUE + BOOTCAMP ops'],
+  ['dbt', 'dbt Core', 'dbt/, .venv-dev'],
+  ['ai', 'Claude API', 'class credential'],
+  ['ui', 'People look here', 'Airflow UI · Snowsight · Jupyter · Streamlit'],
+];
+const LAYERS = [
+  ['src', '1 · Source', 'APIs outside the pipeline'],
+  ['land', '2 · Land', 'fetch, local files'],
+  ['raw', '3 · Raw', 'Iceberg + Snowflake read'],
+  ['int', '4 · Intermediate', 'dbt staging, snapshots'],
+  ['fct', '5 · Fct / dim', 'marts + quality gate'],
+  ['act', '6 · Content & action', 'content marts, agent'],
+  ['serve', '7 · Serve / inspect', 'apps, queries, UI'],
+];
+// id, name, path, lane, layer, status, kind, short, detail, {invokes, reads, writes, logs, reqs, run}
+const P = [];
+function add(id, name, path, lane, layer, status, kind, short, o = {}) {
+  P.push(Object.assign({id, name, path, lane, layer, status, kind, short, invokes: [], reads: [], writes: [], logs: [], views: [], reqs: [], detail: '', run: ''}, o));
+}
+// ---- source
+add('cbbd', 'CBBD API', 'api.collegebasketballdata.com', 'store', 'src', 'built', 'external API',
+  'Games, box scores, plays, rankings, season stats, ratings, lines, live scoreboard.',
+  {detail: 'CollegeBasketballData.com, Patreon tier. 75,000 calls a month in a pool shared with the football project; resets on the 1st (UTC). <code>GET /info</code> reports the pool and costs nothing.', reqs: ['R-002', 'OP-01 to OP-04']});
+add('ncaa', 'NCAA.com news', 'ncaa-api wrapper', 'store', 'src', 'planned', 'external source', 'Articles for the variety track.', {reqs: ['R-009', 'FR-20 to FR-23']});
+// ---- airflow
+add('af_ui', 'Airflow UI', 'http://localhost:8081', 'airflow', 'serve', 'built', 'UI',
+  'Runs, task states, task logs, XCom summaries.',
+  {views: [6, 7], detail: "This project's own Astro standalone instance (separate from w3d1 on :8080). Start: <code>astro dev start --standalone --port 8081 --no-proxy --no-browser</code>. DAGs start paused. The instance writes logs 6 to 8.", logs: [6, 7, 8], reqs: ['OP-10']});
+add('af_extract', 'cbb_daily · plan, extract, verify', 'dags/cbb_daily.py', 'airflow', 'land', 'built', 'Airflow DAG (first half)',
+  'Picks the dates, calls the API per dataset, lands files, checks them.',
+  {invokes: ['client', 'extract', 'verify', 'config', 'conn'], writes: ['landing'], logs: [1, 4, 6, 7],
+   detail: 'Tasks <code>plan</code> → TaskGroup <code>extract</code> (one task per dataset: games, games_media, games_teams, games_players, plays_date, rankings; R-020 adds lines, stats_player_season, ratings_adjusted, teams) → <code>verify</code>. DAG settings follow the course-search reference: paused on creation, one active run, retries 2 with backoff, 20-min task timeout.',
+   reqs: ['R-003', 'R-020', 'FR-05', 'OP-10', 'OP-20 to OP-26']});
+add('af_publish', 'cbb_daily · publish, record_run', 'dags/cbb_daily.py', 'airflow', 'raw', 'built', 'Airflow DAG (second half)',
+  'Write-audit-publish to Iceberg, Snowflake refresh, one run-log row.',
+  {invokes: ['wap', 'datasets', 'runlog', 'conn'], reads: ['landing'], writes: ['glue', 'branches', 'sf_raw'], logs: [2, 4, 5, 6, 7],
+   detail: 'TaskGroup <code>publish</code>: <code>wap_stage</code> (each dataset to a private branch) → <code>wap_audit</code> (every branch, by name) → <code>wap_publish</code> (move <code>main</code>, then <code>ALTER ICEBERG TABLE … REFRESH</code> in Snowflake) → <code>record_run</code>.',
+   reqs: ['R-004', 'R-014', 'R-020', 'FR-06', 'OP-22']});
+add('af_maint', 'cbb_iceberg_maintenance', 'dags/ (planned)', 'airflow', 'raw', 'planned', 'Airflow DAG', 'Weekly compaction and snapshot expiry.', {writes: ['glue'], logs: [2, 4, 6], reqs: ['FR-08']});
+add('af_live', 'cbb_live_scores', 'dags/ (planned)', 'airflow', 'land', 'planned', 'Airflow DAG', 'Every minute; polls the scoreboard on a tier set by live-game count.',
+  {invokes: ['client'], writes: ['sf_live'], logs: [1, 2, 4, 6], reqs: ['R-008', 'FR-10 to FR-14', 'OP-02']});
+add('af_news', 'cbb_news_daily', 'dags/ (planned)', 'airflow', 'land', 'planned', 'Airflow DAG', 'Lands articles, extracts facts on checksum change.', {invokes: ['news_ex'], logs: [2, 4, 6], reqs: ['R-009']});
+add('af_dbt', 'dbt build step', 'cbb_daily (planned)', 'airflow', 'fct', 'planned', 'Airflow task', 'dbt build after publish, source freshness, alert on failure.', {invokes: ['stg', 'fct', 'dq'], logs: [4, 6, 11], reqs: ['R-007', 'OP-10', 'OP-12']});
+add('af_agent', 'cbb_weekly_agent', 'dags/ (planned)', 'airflow', 'act', 'planned', 'Airflow DAG', 'One task per post series, on its day.', {invokes: ['agent'], logs: [2, 4, 6, 12], reqs: ['R-010', 'AG-01']});
+// ---- cli
+add('explore_ep', 'explore_endpoints.py', 'scripts/explore_endpoints.py', 'cli', 'src', 'built', 'script', 'One call per endpoint; samples to explore/samples/.',
+  {invokes: ['client'], writes: ['explore_raw'], logs: [1, 9], reqs: ['R-002'], run: 'python scripts/explore_endpoints.py'});
+add('pull_raw', 'pull_raw.py', 'scripts/pull_raw.py', 'cli', 'land', 'built', 'script', 'Resumable pull of whole seasons to explore/raw/.',
+  {invokes: ['client'], writes: ['explore_raw'], logs: [1, 9], reqs: ['R-002'], detail: '5,054 calls on 2026-12-12 for seasons 2025 to 2027 (season 2025 stops at 2024-12-31). Those calls are in logs/api_calls.jsonl, not in Snowflake.', run: 'python scripts/pull_raw.py --run-id <id>'});
+add('setup_glue', 'setup_glue.py', 'scripts/setup_glue.py', 'cli', 'raw', 'built', 'script', 'Creates the Glue namespace malex_cbb.', {writes: ['glue'], run: 'python scripts/setup_glue.py'});
+add('setup_sf', 'setup_snowflake.py', 'scripts/setup_snowflake.py', 'cli', 'raw', 'built', 'script', 'Creates the ops tables and every raw Iceberg table, from Snowflake.',
+  {invokes: ['datasets', 'conn'], writes: ['sf_raw', 'sf_ops', 'glue'], logs: [4], reqs: ['R-005', 'R-015'],
+   detail: 'Snowflake must create each raw table; tables PyIceberg creates never appear in DAY1_GLUE. The DDL comes from include/cbb/iceberg/ddl.py. Run setup_glue.py first.', run: 'python scripts/setup_snowflake.py'});
+add('load_raw', 'load_raw.py', 'scripts/load_raw.py', 'cli', 'raw', 'built', 'script', 'Bulk load of explore/raw through stage, audit and publish; checkpointed.',
+  {invokes: ['raw_loader', 'conn'], reads: ['explore_raw'], writes: ['glue', 'sf_raw'], logs: [3, 4, 5], reqs: ['R-006'],
+   detail: 'Tagged dag=cbb_backfill, task=load_raw. 27 units, 4,948,062 source rows → 4,032,273 loaded (repeats collapsed). A rerun loads 0.', run: 'python scripts/load_raw.py --dry-run'});
+// ---- py
+add('config', 'config.yaml', 'include/cbb/config.yaml', 'py', 'src', 'built', 'config', 'Budgets, daily datasets, look-back, live tiers, time zone.', {reqs: ['OP-02', 'OP-03', 'FR-05'], detail: 'monthly_limit 75,000 · backfill_ceiling 55,000 · pool_reserve 10,000 · lookback_days 3 · live tiers (high_threshold 10).'});
+add('client', 'CbbdClient', 'include/cbb/api/client.py · budget.py · retry.py · calllog.py', 'py', 'src', 'built', 'module',
+  'Every CBBD call: timeout, retries with backoff, budget guard, one log row per attempt.',
+  {invokes: ['cbbd'], logs: [1], reqs: ['R-001', 'OP-01 to OP-04']});
+add('extract', 'extract · window · landing', 'include/cbb/daily/extract.py · window.py · landing.py', 'py', 'land', 'built', 'module',
+  'Dates to load; windowed fetch split at the API cap; writes data/landing/.', {invokes: ['client'], writes: ['landing'], reqs: ['R-003', 'FR-05']});
+add('verify', 'verify', 'include/cbb/daily/verify.py', 'py', 'land', 'built', 'module', 'Checks the landed batch: null and duplicate keys, box scores present.', {reads: ['landing'], reqs: ['FR-06']});
+add('datasets', 'datasets · ddl', 'include/cbb/iceberg/datasets.py · ddl.py', 'py', 'raw', 'built', 'module',
+  'One schema, partition spec and natural key per dataset; Snowflake DDL from the same definition.', {reqs: ['R-015', 'FR-02', 'FR-03'],
+  detail: 'game_date is the UTC date of the game start timestamp. Partitions: games, box scores, plays by season + game_date; rankings by season + week; season tables by season.'});
+add('wap', 'wap · publish', 'include/cbb/iceberg/wap.py · daily/publish.py', 'py', 'raw', 'built', 'module',
+  'Stage on a branch, audit by name, publish, refresh in Snowflake.', {invokes: ['datasets'], writes: ['glue', 'branches', 'sf_raw'], logs: [5], reqs: ['R-004', 'R-014', 'R-017'],
+  detail: 'Audit checks: row_count, null_key, duplicate_key, null_record, empty_game_day (only dates with a final game). Staging never creates a table (TableMissing). Publish is per table, not atomic across tables (accepted, R-017).'});
+add('raw_loader', 'raw_loader', 'include/cbb/load/raw_loader.py', 'py', 'raw', 'built', 'module', 'Units, checkpoint, skips zero-row files, collapses repeats.', {invokes: ['wap'], logs: [3], reqs: ['R-006']});
+add('runlog', 'runlog', 'include/cbb/daily/runlog.py', 'py', 'raw', 'built', 'module', 'Delete then insert one run-log row per DAG + interval.', {writes: ['sf_ops'], logs: [2], reqs: ['OP-22']});
+add('conn', 'tag · connect · runtime', 'include/cbb/airflow_common.py · snowflake_conn.py · runtime.py', 'py', 'raw', 'built', 'module',
+  'Tagged Snowflake session (QUERY_TAG), key-pair connect, backends chosen from config.', {logs: [4], reqs: ['OP-20', 'OP-25']});
+add('live_pkg', 'live', 'include/cbb/live/ (empty)', 'py', 'land', 'planned', 'module', 'Live-game count, tiers, snapshot append + MERGE.', {invokes: ['client'], reqs: ['R-008']});
+add('agent', 'agent', 'include/cbb/agent/ (empty)', 'py', 'act', 'planned', 'module', 'Pre-filters, LLM ranking, footnote validator, queue and log writers.', {invokes: ['claude'], reads: ['marts'], writes: ['sf_agent'], logs: [12, 13], reqs: ['R-010', 'AG-02 to AG-06']});
+// ---- storage
+add('explore_raw', 'explore/raw/', 'explore/raw/ (685 MB, git-ignored)', 'store', 'land', 'built', 'local files', 'The one-time pull: gzipped JSON lines per endpoint and date, plus manifest.jsonl.', {reqs: ['R-002', 'R-006']});
+add('landing', 'data/landing/', 'data/landing/ (git-ignored)', 'store', 'land', 'built', 'local files', "The daily DAG's landed files, before Iceberg.", {reqs: ['R-003']});
+add('glue', 'Glue malex_cbb.raw_*', 'S3 + AWS Glue (us-west-2)', 'store', 'raw', 'built', 'Iceberg tables',
+  '12 tables (13 with lines): games, games_media, games_teams, games_players, plays_date, rankings, teams, stats_player_season, ratings_adjusted, conferences, conferences_history, plays_types.',
+  {views: [5], reqs: ['R-004', 'R-006', 'R-015']});
+add('branches', 'audit_… branches', 'Iceberg refs', 'store', 'raw', 'built', 'Iceberg branches', 'One private branch per table per run; dropped on publish or a failed audit.', {views: [5], reqs: ['FR-06']});
+// ---- snowflake
+add('sf_raw', 'raw tables in Snowflake', RAWDB + '."raw_*"', 'sf', 'raw', 'built', 'catalog-linked Iceberg',
+  'Read-only view of the Glue tables; updates after REFRESH.', {reads: ['glue'], reqs: ['R-005', 'FR-01'],
+  detail: 'Snowflake created these tables (PyIceberg-created tables never appear). PyIceberg writes; Snowflake shows a publish only after <code>ALTER ICEBERG TABLE … REFRESH</code>.'});
+add('sf_ops', 'ops schema', OPS, 'sf', 'raw', 'built', 'Snowflake tables', 'api_call_log, pipeline_run_log, iceberg_load_checkpoint.', {views: [1, 2, 3], detail: 'Holds logs 1 to 3. Writers are CbbdClient, record_run and load_raw.py.'});
+add('sf_live', 'live scoreboard tables', 'RAW.LIVE_SCOREBOARD_SNAPSHOTS · LIVE_GAME_STATE', 'sf', 'raw', 'planned', 'Snowflake tables', 'Append every poll; MERGE the current state.', {reqs: ['FR-12', 'FR-14']});
+add('sf_agent', 'post queue + action log', OPS + '.post_queue · agent_action_log', 'sf', 'act', 'planned', 'Snowflake tables', "The agent's action and its evidence.", {views: [12, 13], reqs: ['AG-05', 'AG-06']});
+// ---- dbt
+add('stg', 'staging stg_*', 'dbt/models/staging', 'dbt', 'int', 'planned', 'dbt models', 'Cast, standardize ids, one row per natural key.', {reads: ['sf_raw'], logs: [4, 11], reqs: ['R-007', 'FR-30', 'FR-31']});
+add('snap', 'snapshots dim_team · dim_player', 'dbt/snapshots', 'dbt', 'int', 'planned', 'dbt snapshots', 'SCD2 history of names, conferences, positions.', {reads: ['stg'], logs: [11], reqs: ['FR-33']});
+add('fct', 'fct_plays · fct_player_game · fct_team_game', 'dbt/models/marts', 'dbt', 'fct', 'planned', 'dbt models', 'Incremental merge, clustered; FR-40 count lives on fct_plays.', {reads: ['stg'], logs: [4, 11], reqs: ['FR-34', 'FR-35', 'FR-40']});
+add('dq', 'tests + quarantine', 'dbt/tests, store_failures', 'dbt', 'fct', 'planned', 'dbt tests', 'DQ-01 to DQ-09; mart_validated_games excludes failing games.', {reads: ['fct'], logs: [10, 11], reqs: ['DQ-01 to DQ-09']});
+add('marts', 'content marts mart_*', 'dbt/models/content', 'dbt', 'act', 'planned', 'dbt models', 'Upcoming games, weekend slate, stat leaders, standouts, ranking movers.', {reads: ['dq'], logs: [11], reqs: ['FR-36', 'FR-37']});
+// ---- ai
+add('news_ex', 'news fact extraction', 'include/cbb/news/ (empty)', 'ai', 'int', 'planned', 'LLM step', 'Article → strict fact schema, only on checksum change.', {invokes: ['claude', 'ncaa'], logs: [2], reqs: ['FR-22']});
+add('claude', 'Claude API', 'class credential', 'ai', 'act', 'planned', 'external API', 'Ranks finalists and drafts posts; extracts news facts.', {reqs: ['AG-08']});
+// ---- ui
+add('nb', 'explore_raw.ipynb', 'notebooks/explore_raw.ipynb', 'ui', 'raw', 'built', 'notebook', 'Read-only look at every raw table.', {reads: ['sf_raw'], logs: [4], reqs: ['R-024'], run: 'open in VS Code, kernel .venv-dev'});
+add('sqlx', 'explore_raw.sql', 'sql/explore_raw.sql', 'ui', 'raw', 'built', 'SQL worksheet', 'The same queries for Snowsight.', {reads: ['sf_raw'], reqs: ['R-024'], detail: 'Snowsight sessions are not tagged, so these queries do not carry the {dag, task, ds, run} tag.'});
+add('rawapp', 'explore_raw.py', 'app/explore_raw.py', 'ui', 'land', 'built', 'Streamlit app', 'Browser for the raw files on disk.', {reads: ['explore_raw'], run: 'streamlit run app/explore_raw.py'});
+add('obs', 'observability.sql', 'sql/observability.sql', 'ui', 'serve', 'built', 'SQL', 'Per-run and per-task query history; one run across all logs.', {reads: ['sf_ops'], views: [1, 2, 4], reqs: ['OP-27']});
+add('map', 'pipeline_map.html', 'docs/pipeline_map.html', 'ui', 'serve', 'built', 'this page', 'Who runs what, where it logs.', {reqs: ['R-027']});
+add('app', 'reviewer app', 'app/streamlit_app.py', 'ui', 'serve', 'planned', 'Streamlit app', 'Pipeline, Live, Data quality, Content calendar, Agent history.', {reads: ['sf_ops', 'marts', 'sf_agent'], views: [1, 2, 4, 10, 12, 13], reqs: ['R-011', 'FR-50 to FR-52']});
+
+const LOGS = [
+  {n: 1, name: 'API call log', where: OPS + '.api_call_log', also: 'With CBB_BACKEND=local: logs/api_calls.jsonl (the 2026-12-12 pull is only there).', status: 'built',
+   grain: 'One row per HTTP attempt to CBBD, retries included.',
+   cols: [['called_at_utc', 'when the attempt was made (UTC)'], ['endpoint', 'e.g. games, plays/date'], ['params', 'the query parameters, JSON'], ['status', 'HTTP status (200, 429, …)'], ['latency_ms', 'round-trip time'], ['run_id', 'Airflow run id or script run id'], ['caller', 'backfill · daily · live · adhoc'], ['tag', 'JSON {dag, task, ds, run}: the join key']],
+   q: `select called_at_utc, endpoint, status, latency_ms, caller,\n       parse_json(tag):dag::string as dag, parse_json(tag):task::string as task\nfrom ${OPS}.api_call_log\norder by called_at_utc desc\nlimit 50;`,
+   lim: 'The budget guard reads it; the shared pool total comes from GET /info, which also counts the football project.'},
+  {n: 2, name: 'Pipeline run log', where: OPS + '.pipeline_run_log', status: 'built',
+   grain: 'One row per DAG + interval. A rerun deletes and re-inserts it, so there are never duplicates (OP-22).',
+   cols: [['dag_id', 'cbb_daily, …'], ['ds', 'the run date'], ['interval_start_utc', 'the interval the row covers'], ['airflow_run_id', 'Airflow run id'], ['summary', 'VARIANT: plan (dates, season, API pool left) · extraction (per dataset) · verification · published (snapshot id and rows per table, repeats collapsed, rows outside the window)'], ['recorded_at_utc', 'when record_run wrote it']],
+   q: `select dag_id, ds, airflow_run_id, recorded_at_utc,\n       summary:plan:dates as dates, summary:plan:pool as api_pool,\n       summary:published as published\nfrom ${OPS}.pipeline_run_log\norder by recorded_at_utc desc;`},
+  {n: 3, name: 'Iceberg load checkpoint', where: OPS + '.iceberg_load_checkpoint', status: 'built',
+   grain: 'One row per dataset + unit (a season, a month of plays, or all). Replaced on rerun.',
+   cols: [['dataset', 'raw dataset name'], ['unit', 'season, month or all'], ['source_rows', 'rows in the files'], ['loaded_rows', 'rows published after collapsing repeats'], ['snapshot_id', 'Iceberg snapshot published'], ['run_id', 'loader run'], ['loaded_at_utc', 'when']],
+   q: `select dataset, unit, source_rows, loaded_rows, snapshot_id, loaded_at_utc\nfrom ${OPS}.iceberg_load_checkpoint\norder by dataset, unit;`,
+   lim: 'A unit listed here is skipped on the next run of load_raw.py (FR-04).'},
+  {n: 4, name: 'Snowflake query history (QUERY_TAG)', where: 'BOOTCAMP.INFORMATION_SCHEMA.QUERY_HISTORY()', status: 'built',
+   grain: 'One row per SQL statement in a tagged session: DAG tasks, the refresh, the loader (cbb_backfill/load_raw), the notebook.',
+   cols: [['query_tag', 'JSON {dag, task, ds, run}'], ['query_text', 'the SQL'], ['execution_status', 'SUCCESS or the error'], ['total_elapsed_time', 'ms'], ['rows_produced / rows_inserted', 'row counts'], ['warehouse_name', 'which warehouse ran it']],
+   q: `select try_parse_json(query_tag):ds::string as ds,\n       try_parse_json(query_tag):task::string as task,\n       count(*) as queries,\n       count_if(execution_status <> 'SUCCESS') as failed,\n       round(sum(total_elapsed_time)/1000, 1) as secs\nfrom table(BOOTCAMP.INFORMATION_SCHEMA.QUERY_HISTORY(RESULT_LIMIT => 10000))\nwhere try_parse_json(query_tag):dag::string = 'cbb_daily'\n  and start_time > dateadd('day', -7, current_timestamp())\ngroup by 1, 2 order by 1 desc, 2;`,
+   lim: 'Last 7 days, at most 10,000 queries, about 50 s per query. Filter on start_time, not END_TIME_RANGE_START. Credits are not visible to ALL_USERS_ROLE. HTTP and S3 work never appears here.'},
+  {n: 5, name: 'Iceberg snapshot metadata', where: 'Glue catalog + S3 metadata of each malex_cbb.raw_* table', status: 'built',
+   grain: 'One snapshot per staged write; main points at the published one.',
+   cols: [['cbb-base', 'main snapshot before the write'], ['cbb-rows', 'rows staged'], ['cbb-run', 'the run id: the join key'], ['cbb-scope', 'the dates or season replaced'], ['cbb-collapsed', 'repeated keys merged'], ['cbb-outside', 'rows dropped as outside the window']],
+   q: `# Python, .venv-dev, from the repo root (reads .env)\nfrom dotenv import load_dotenv; load_dotenv()\nimport sys; sys.path.insert(0, "include")\nfrom cbb import runtime\nt = runtime.make_catalog().load_table("malex_cbb.raw_games")\nfor s in t.snapshots()[-5:]:\n    print(s.snapshot_id, s.timestamp_ms, s.summary.additional_properties)`,
+   lim: 'Snippet not run by Cowork; runtime.make_catalog is the function the DAG uses.'},
+  {n: 6, name: 'Airflow task logs', where: 'This folder\'s Astro standalone instance (.astro/standalone/). Exact per-task path: reported by R-020.', status: 'built',
+   grain: 'One file per DAG run, task and try.',
+   cols: [['stdout / stderr', 'what the task printed, tracebacks'], ['retries', 'each try with its error'], ['return value', "the task's JSON summary (OP-21)"]],
+   q: 'Airflow UI http://localhost:8081 → cbb_daily → a run → a task → Logs',
+   lim: 'airflow dags test runs write under their own throwaway AIRFLOW_HOME (e.g. /tmp/cbb_af), not here.'},
+  {n: 7, name: 'Airflow metadata DB', where: '.astro/standalone/airflow.db (SQLite)', status: 'built',
+   grain: 'DAG runs, task instances, XCom.',
+   cols: [['dag_run', 'run id, state, start and end'], ['task_instance', 'state, tries, duration per task'], ['xcom', "each task's returned summary"]],
+   q: `sqlite3 .astro/standalone/airflow.db "select dag_id, run_id, state, start_date, end_date from dag_run order by start_date desc limit 10;"`,
+   lim: 'The w3d1 lab instance once wrote its DB under w2d1_airflow (CLAUDE.md trap); check you are reading this project\'s file.'},
+  {n: 8, name: 'Astro instance log', where: '.astro/standalone/airflow.log · logs/astro_start.log', status: 'built',
+   grain: 'Append-only process output.', cols: [['scheduler / dag processor / api server', 'import errors, ports, start-up']],
+   q: 'tail -f .astro/standalone/airflow.log'},
+  {n: 9, name: 'Script logs', where: 'logs/pull_raw*.log · explore/raw/manifest.jsonl · explore/samples/', status: 'built',
+   grain: 'One line per unit fetched; one manifest row per unit.', cols: [['unit', 'endpoint and key'], ['rows / MB', 'what came back'], ['cap splits', 'windows split at the API cap']],
+   q: 'tail -n 20 logs/pull_raw_2026_2027_resume.log'},
+  {n: 10, name: 'Quarantine (dbt store_failures)', where: 'Snowflake, dbt test-failure tables', status: 'planned',
+   grain: 'One row per failing record per test.', cols: [['the failing row', ''], ['test name', 'which rule it broke']], q: '(after R-007)'},
+  {n: 11, name: 'dbt artifacts', where: 'dbt/target/run_results.json · manifest.json · dbt/logs/dbt.log', status: 'planned',
+   grain: 'One set per dbt invocation.', cols: [['status, timing, rows', 'per model and test'], ['failures', 'per test']], q: '(after R-007)'},
+  {n: 12, name: 'Agent action log', where: OPS + '.agent_action_log', status: 'planned',
+   grain: 'One row per series run, skipped runs included.', cols: [['run_id, series', ''], ['evidence', 'source rows and gate status'], ['decision', 'stories chosen and why'], ['action', 'queue rows written'], ['outcome', 'queued · skipped_data_quality · approved · published_to_sandbox'], ['model, prompt_version, tokens', '']], q: '(after R-010)'},
+  {n: 13, name: 'Post queue', where: OPS + '.post_queue', status: 'planned',
+   grain: 'One row per post; content_hash dedupes reruns.', cols: [['post_id, series, platform', ''], ['post_text, post_len', ''], ['scheduled_for_utc, embargo_until_utc', ''], ['review_status', 'ready_for_review · approved · rejected'], ['source_rows', 'evidence']], q: '(after R-010)'},
+];
+const LOGBY = Object.fromEntries(LOGS.map(l => [l.n, l]));
+const BYID = Object.fromEntries(P.map(p => [p.id, p]));
+P.forEach(p => p.invokedBy = P.filter(o => o.invokes.includes(p.id)).map(o => o.id));
+P.forEach(p => p.readBy = P.filter(o => o.reads.includes(p.id)).map(o => o.id));
+P.forEach(p => p.writtenBy = P.filter(o => o.writes.includes(p.id)).map(o => o.id));
+
+const DAILY = [
+  {t: 'plan', what: 'Works out the dates to load: the run date plus the look-back (3 days). Checks the shared API pool with GET /info and refuses to start below 10,000 calls left.', reads: 'config.yaml, GET /info', writes: 'XCom: {ds, dates, season, pool}', logs: [1, 4, 6], fail: 'Too few calls left in the pool: the run stops before any data call.', code: 'include/cbb/daily/window.py · runtime.check_pool'},
+  {t: 'extract_* (TaskGroup)', what: 'One task per dataset, in parallel. Windowed endpoints are split in half whenever a response hits the API cap; plays/date is one call per UTC date; season-wide datasets are fetched whole.', reads: 'CBBD API', writes: 'data/landing/', logs: [1, 4, 6], fail: 'An API error is retried with backoff; after the last try the task fails and the run stops.', code: 'include/cbb/daily/extract.py', list: ['windowed: games · games_media · games_teams · games_players · lines (R-025)', 'per date: plays_date', 'season-wide: rankings · stats_player_season · ratings_adjusted · teams (R-026)']},
+  {t: 'verify', what: 'Checks the landed files before anything touches Iceberg: no null or duplicate keys, box scores present when games are.', reads: 'data/landing/', writes: 'XCom: verification summary', logs: [6], fail: 'A failed check stops the run; nothing is staged.', code: 'include/cbb/daily/verify.py'},
+  {t: 'wap_stage', what: 'Writes each dataset to its own private branch (audit_…), replacing exactly the dates or season in scope. Repeated keys collapse to the latest copy. main is not touched.', reads: 'data/landing/', writes: 'Iceberg branches', logs: [5, 6], fail: 'A missing table fails with TableMissing: tables are created only by setup_snowflake.py.', code: 'include/cbb/iceberg/wap.py · daily/publish.py'},
+  {t: 'wap_audit', what: 'Reads every branch back and checks it by name: row_count, null_key, duplicate_key, null_record, empty_game_day.', reads: 'Iceberg branches, games on main', writes: 'XCom: audit summary', logs: [6], fail: 'Any red check drops every branch of the run; main stays as it was.', code: 'include/cbb/iceberg/wap.py · publish.audit_all'},
+  {t: 'wap_publish', what: 'Moves main to each audited snapshot (only if main has not moved), then runs ALTER ICEBERG TABLE … REFRESH so Snowflake sees it.', reads: 'Iceberg branches', writes: 'Iceberg main, Snowflake raw tables', logs: [4, 5, 6], fail: 'A failed refresh fails the task: main moved but Snowflake would show old data. A rerun is safe (published tables return "already"). Not atomic across tables (R-017).', code: 'include/cbb/daily/publish.py · runtime.refresh_session'},
+  {t: 'record_run', what: 'Writes the run summary to the run log: delete then insert, one row per DAG and interval.', reads: 'every task summary', writes: OPS + '.pipeline_run_log', logs: [2, 4, 6], fail: 'Runs only after publish succeeded, so a run-log row means the data is published.', code: 'include/cbb/daily/runlog.py'},
+];
+const BACKFILL = [
+  {t: 'pull_raw.py', what: 'Pulled seasons 2025 to 2027 into gzipped JSON lines, resumable through a manifest.', reads: 'CBBD API', writes: 'explore/raw/', logs: [1, 9], code: 'scripts/pull_raw.py', fail: '5,054 calls on 2026-12-12; season 2025 stops at 2024-12-31 and was not loaded.'},
+  {t: 'setup_glue.py → setup_snowflake.py', what: 'Namespace, then every raw table created from Snowflake with its partition spec.', reads: 'datasets.py', writes: 'Glue + Snowflake tables', logs: [4], code: 'scripts/'},
+  {t: 'load_raw.py', what: 'Units by dataset and season (plays by month) through stage → audit → publish, then a refresh per table. Zero-row files skipped (85).', reads: 'explore/raw/', writes: 'Iceberg main, Snowflake', logs: [3, 4, 5], code: 'scripts/load_raw.py · load/raw_loader.py', fail: 'Checkpointed: a killed load resumes with nothing lost or doubled.'},
+];
+const PLANNED = [
+  {t: 'dbt build (R-007)', what: 'Staging, snapshots, facts, tests; failing games quarantined.', logs: [10, 11], planned: 1},
+  {t: 'cbb_live_scores (R-008)', what: 'Scoreboard polled every 2 or 10 minutes depending on live games; budget step-down.', logs: [1, 2], planned: 1},
+  {t: 'cbb_news_daily (R-009)', what: 'Articles in, facts extracted on checksum change.', logs: [2], planned: 1},
+  {t: 'cbb_weekly_agent (R-010)', what: 'Five post series from validated marts, every number footnoted.', logs: [12, 13], planned: 1},
+  {t: 'reviewer app (R-011)', what: 'Pipeline, Live, Data quality, Content calendar, Agent history.', logs: [1, 2, 10, 12], planned: 1},
+];
+
+// ---------- helpers
+const esc = s => String(s);
+function badge(n, view) { const l = LOGBY[n]; return `<a class="lb${l.status === 'planned' ? ' p' : ''}${view ? ' v' : ''}" href="#log-${n}" title="Log ${n}: ${l.name}: click to jump" onclick="return jump(event, ${n})">${n}</a>`; }
+function chipsP(ids) { return ids.length ? ids.map(i => `<span class="chip" onclick="openPiece('${i}')">${BYID[i].name}</span>`).join('') : '<span style="color:var(--muted)">none</span>'; }
+function chipsL(ns) { return ns.length ? ns.map(n => `<a class="chip log" href="#log-${n}" onclick="return jump(event, ${n})">${n} · ${LOGBY[n].name}</a>`).join('') : '<span style="color:var(--muted)">none</span>'; }
+function chipsR(rs) { return rs.map(r => `<span class="chip req">${r}</span>`).join(''); }
+function copyBtn(id) { return `<button class="copy" onclick="copyText('${id}')">copy</button>`; }
+function copyText(id) { const t = document.getElementById(id).innerText.replace(/^copy\n?/, ''); navigator.clipboard && navigator.clipboard.writeText(t); }
+
+// ---------- stats + tabs
+document.getElementById('stats').innerHTML = STATS.map(([b, s]) => `<span class="stat"><b>${b}</b> ${s}</span>`).join('');
+function setTop() { const t = document.getElementById('top').offsetHeight, b = document.getElementById('toolbar').offsetHeight;
+  document.documentElement.style.setProperty('--toph', t + 'px'); document.documentElement.style.setProperty('--stick', (t + b + 12) + 'px'); }
+window.addEventListener('resize', setTop); setTop();
+function showView(v) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.toggle('on', t.dataset.v === v));
+  document.querySelectorAll('.view').forEach(s => s.classList.toggle('on', s.id === 'v-' + v));
+}
+document.querySelectorAll('.tab').forEach(t => t.onclick = () => { history.replaceState(null, '', '#' + t.dataset.v); showView(t.dataset.v); });
+
+// ---------- map
+const grid = document.getElementById('grid');
+function renderMap() {
+  grid.innerHTML = '<div class="ch">Lane · tool</div>' + LAYERS.map(([, n, s]) => `<div class="ch">${n}<small>${s}</small></div>`).join('');
+  LANES.forEach(([lid, ln, ls], i) => {
+    const items = P.filter(p => p.lane === lid);
+    const row = document.createElement('div'); row.style.display = 'contents'; row.dataset.lane = lid;
+    row.innerHTML = `<div class="lh" data-lane="${lid}"><b><span class="car">▾</span>${ln} <span class="cnt">${items.length}</span></b><small>${ls}</small></div>` +
+      LAYERS.map(([cid]) => {
+        const here = items.filter(p => p.layer === cid);
+        return `<div class="cell ${i % 2 ? '' : 'lane-odd'}"><span class="mini">${here.length ? here.length + ' piece' + (here.length > 1 ? 's' : '') : ''}</span>` +
+          here.map(p => `<div class="box ${p.status === 'planned' ? 'planned' : ''}" data-id="${p.id}" onclick="openPiece('${p.id}')">
+            <div class="nm">${p.name}</div><div class="pth">${p.path}</div><div class="ds">${p.short}</div>
+            ${p.logs.length || p.views.length ? `<div class="badges">${p.logs.map(n => badge(n)).join('')}${p.views.map(n => badge(n, 1)).join('')}</div>` : ''}</div>`).join('') + '</div>';
+      }).join('');
+    grid.appendChild(row);
+  });
+  grid.querySelectorAll('.lh').forEach(h => h.onclick = () => toggleLane(h.dataset.lane));
+  applyFilter();
+}
+function toggleLane(lid, force) {
+  const row = grid.querySelector(`[data-lane="${lid}"]`);
+  const on = force === undefined ? !row.classList.contains('collapsed') : force;
+  row.classList.toggle('collapsed', on);
+  row.querySelector('.car').textContent = on ? '▸' : '▾';
+}
+document.getElementById('expand').onclick = () => LANES.forEach(([l]) => toggleLane(l, false));
+document.getElementById('collapse').onclick = () => LANES.forEach(([l]) => toggleLane(l, true));
+document.querySelectorAll('#mode button').forEach(b => b.onclick = () => {
+  document.querySelectorAll('#mode button').forEach(x => x.classList.toggle('on', x === b));
+  grid.classList.toggle('over', b.dataset.m === 'over');
+});
+// zoom
+let zoom = 1;
+function setZoom(z) {
+  zoom = Math.max(.4, Math.min(1.4, Math.round(z * 100) / 100));
+  grid.style.zoom = zoom; document.getElementById('zval').textContent = Math.round(zoom * 100) + '%';
+}
+document.getElementById('zin').onclick = () => setZoom(zoom + .1);
+document.getElementById('zout').onclick = () => setZoom(zoom - .1);
+document.getElementById('zval').onclick = () => setZoom(1);
+document.getElementById('zfit').onclick = () => { grid.style.zoom = 1; setZoom(document.getElementById('mapwrap').clientWidth / grid.scrollWidth); };
+// search + planned filter
+function applyFilter() {
+  const q = document.getElementById('q').value.trim().toLowerCase();
+  const showPlanned = document.getElementById('showPlanned').checked;
+  const match = p => !q || [p.name, p.path, p.short, p.detail, p.kind, p.reqs.join(' '), [...p.logs, ...p.views].map(n => LOGBY[n].name).join(' ')].join(' ').toLowerCase().includes(q);
+  grid.querySelectorAll('.box').forEach(b => {
+    const p = BYID[b.dataset.id];
+    b.classList.toggle('hide', !showPlanned && p.status === 'planned');
+    b.classList.toggle('dim', !!q && !match(p));
+  });
+  document.querySelectorAll('#ftbody tr').forEach(tr => {
+    const p = BYID[tr.dataset.id];
+    tr.style.display = (match(p) && (showPlanned || p.status !== 'planned')) ? '' : 'none';
+  });
+}
+document.getElementById('q').oninput = applyFilter;
+document.getElementById('showPlanned').onchange = applyFilter;
+
+// ---------- drawer
+function openPiece(id) {
+  const p = BYID[id];
+  document.querySelectorAll('.box').forEach(b => b.classList.remove('sel', 'rel'));
+  const rel = new Set([...p.invokes, ...p.invokedBy, ...p.reads, ...p.readBy, ...p.writes, ...p.writtenBy]);
+  document.querySelectorAll('.box').forEach(b => { if (b.dataset.id === id) b.classList.add('sel'); else if (rel.has(b.dataset.id)) b.classList.add('rel'); });
+  const runId = 'run-' + id;
+  document.getElementById('dbody').innerHTML = `
+    <div class="kind">${LANES.find(l => l[0] === p.lane)[1]} · ${LAYERS.find(l => l[0] === p.layer)[1]} · ${p.kind}</div>
+    <h3>${p.name}</h3><code>${p.path}</code><br>
+    <span class="status ${p.status}">${p.status === 'built' ? 'built and proven' : 'planned'}</span>
+    <div>${p.short}</div>
+    ${p.detail ? `<div class="sec"><h4>Details</h4><div>${p.detail}</div></div>` : ''}
+    ${p.run ? `<div class="sec"><h4>How to run it</h4><pre id="${runId}">${copyBtn(runId)}${p.run}</pre></div>` : ''}
+    <div class="sec"><h4>Called by</h4><div class="chips">${p.invokedBy.length ? chipsP(p.invokedBy) : (p.lane === 'airflow' && p.id !== 'af_ui' ? '<span class="chip req">the Airflow scheduler (schedule in the DAG file)</span>' : p.lane === 'cli' ? '<span class="chip req">you, from a terminal</span>' : chipsP([]))}</div></div>
+    <div class="sec"><h4>Calls</h4><div class="chips">${chipsP(p.invokes)}</div></div>
+    <div class="sec"><h4>Reads</h4><div class="chips">${chipsP(p.reads)}</div></div>
+    ${p.readBy.length ? `<div class="sec"><h4>Read by</h4><div class="chips">${chipsP(p.readBy)}</div></div>` : ''}
+    <div class="sec"><h4>Writes</h4><div class="chips">${chipsP(p.writes)}</div></div>
+    ${p.writtenBy.length ? `<div class="sec"><h4>Written by</h4><div class="chips">${chipsP(p.writtenBy)}</div></div>` : ''}
+    <div class="sec"><h4>Logs it writes (click to jump)</h4><div class="chips">${chipsL(p.logs)}</div></div>
+    ${p.views.length ? `<div class="sec"><h4>Logs it holds or shows</h4><div class="chips">${chipsL(p.views)}</div></div>` : ''}
+    ${p.reqs.length ? `<div class="sec"><h4>Requests and requirements</h4><div class="chips">${chipsR(p.reqs)}</div></div>` : ''}`;
+  document.body.classList.add('drawer-open');
+}
+function openStep(s) {
+  document.getElementById('dbody').innerHTML = `<div class="kind">${s.planned ? 'planned step' : 'step'}</div><h3>${s.t}</h3>
+    ${s.code ? `<code>${s.code}</code>` : ''}<div class="sec"><h4>What it does</h4><div>${s.what}</div></div>
+    ${s.list ? `<div class="sec"><h4>Datasets</h4><ul>${s.list.map(x => `<li>${x}</li>`).join('')}</ul></div>` : ''}
+    ${s.reads ? `<div class="sec"><h4>Reads</h4><div>${s.reads}</div></div>` : ''}
+    ${s.writes ? `<div class="sec"><h4>Writes</h4><div>${s.writes}</div></div>` : ''}
+    ${s.fail ? `<div class="sec"><h4>When it fails, and reruns</h4><div>${s.fail}</div></div>` : ''}
+    <div class="sec"><h4>Logs (click to jump)</h4><div class="chips">${chipsL(s.logs)}</div></div>`;
+  document.body.classList.add('drawer-open');
+}
+function closeDrawer() { document.body.classList.remove('drawer-open'); document.querySelectorAll('.box').forEach(b => b.classList.remove('sel', 'rel')); }
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeDrawer(); });
+
+// ---------- daily run
+function renderSteps(el, steps) {
+  el.innerHTML = steps.map((s, i) => `${i ? '<div class="arrow">→</div>' : ''}<div class="step${s.planned ? ' planned' : ''}" data-i="${i}">
+    <div class="n">${s.planned ? 'planned' : 'step ' + (i + 1)}</div><h5>${s.t}</h5><div class="what">${s.what}</div>
+    ${s.list ? `<ul class="sub-list">${s.list.map(x => `<li>${x}</li>`).join('')}</ul>` : ''}
+    ${s.reads ? `<div class="kv"><span>reads</span> ${s.reads}</div>` : ''}${s.writes ? `<div class="kv"><span>writes</span> ${s.writes}</div>` : ''}
+    <div class="badges">${s.logs.map(badge).join('')}</div></div>`).join('');
+  el.querySelectorAll('.step').forEach(d => d.onclick = () => openStep(steps[+d.dataset.i]));
+}
+renderSteps(document.getElementById('steps-daily'), DAILY);
+renderSteps(document.getElementById('steps-backfill'), BACKFILL);
+renderSteps(document.getElementById('steps-planned'), PLANNED);
+
+// ---------- logs
+document.getElementById('logcards').innerHTML = LOGS.map(l => {
+  const writers = P.filter(p => p.logs.includes(l.n)).map(p => p.id);
+  const viewers = P.filter(p => p.views.includes(l.n)).map(p => p.id);
+  const qid = 'q-' + l.n;
+  return `<div class="lc ${l.status}" id="log-${l.n}">
+    <h3><span class="lb${l.status === 'planned' ? ' p' : ''}">${l.n}</span>${l.name}${l.status === 'planned' ? ' <span class="status planned">planned</span>' : ''}</h3>
+    <div class="where"><code>${l.where}</code>${l.also ? '<br>' + l.also : ''}</div>
+    <div class="grain"><b>Grain:</b> ${l.grain}</div>
+    <table>${l.cols.map(([c, d]) => `<tr><td>${c}</td><td>${d}</td></tr>`).join('')}</table>
+    <div class="sec"><h4>Written by</h4><div class="chips">${chipsP(writers)}</div></div>
+    ${viewers.length ? `<div class="sec"><h4>Held in or shown by</h4><div class="chips">${chipsP(viewers)}</div></div>` : ''}
+    <div class="sec"><h4>Look at it</h4><pre id="${qid}">${copyBtn(qid)}${l.q.replace(/</g, '&lt;')}</pre></div>
+    ${l.lim ? `<div class="lim">${l.lim}</div>` : ''}</div>`;
+}).join('');
+function goLog(n) {
+  showView('logs');
+  const el = document.getElementById('log-' + n);
+  if (!el) return;
+  el.scrollIntoView({behavior: 'smooth', block: 'start'});
+  el.classList.add('flash'); setTimeout(() => el.classList.remove('flash'), 1600);
+}
+function jump(e, n) { e.preventDefault(); e.stopPropagation(); history.replaceState(null, '', '#log-' + n); goLog(n); return false; }
+// the drawer stays open on a log jump, so the piece and its log stay side by side
+
+// ---------- files table
+document.getElementById('ftbody').innerHTML = P.map(p => `<tr data-id="${p.id}" onclick="openPiece('${p.id}')"><td><b>${p.name}</b></td><td><code>${p.path}</code></td>
+  <td>${LANES.find(l => l[0] === p.lane)[1]}</td><td>${LAYERS.find(l => l[0] === p.layer)[1]}</td>
+  <td><span class="status ${p.status}">${p.status}</span></td><td>${p.logs.map(n => badge(n)).join(' ')} ${p.views.map(n => badge(n, 1)).join(' ')}</td><td>${p.reqs.join(', ')}</td></tr>`).join('');
+
+// ---------- routing
+function route() {
+  const h = location.hash.slice(1);
+  if (h.startsWith('log-')) goLog(h.slice(4));
+  else if (['map', 'run', 'logs', 'files'].includes(h)) showView(h);
+}
+window.addEventListener('hashchange', route);
+renderMap(); route();
+</script>
+</body>
+</html>

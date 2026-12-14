@@ -101,4 +101,4 @@ def test_the_plan_names_every_unit_and_counts_empty_files(raw):
     assert [u["unit"] for u in units] == ["2026-01"] and info["zero_row_files"] == 1
     assert raw_loader.plan_units(raw, "games", [2026, 2027])[0][0]["unit"] == "season2026"
     with pytest.raises(ValueError):
-        raw_loader.plan_units(raw, "lines", [2026])
+        raw_loader.plan_units(raw, "draft_picks", [2026])

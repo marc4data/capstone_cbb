@@ -24,9 +24,9 @@ DOC = """
 Lands the run date (a UTC day) plus a look-back window (default 3 days, to catch stat corrections, FR-05).
 
 1. **plan**: the dates this run loads.
-2. **extract**: one task per dataset. Windowed endpoints (games, games/media, games/teams, games/players)
+2. **extract**: one task per dataset. Windowed endpoints (games, games/media, games/teams, games/players, lines)
    are split in half whenever a response reaches the API's cap, plays/date is one call per UTC date,
-   rankings is refreshed for the season.
+   rankings, player season stats, adjusted ratings and teams are refreshed for the season.
 3. **verify**: audits the landed batch (no null or duplicate keys, box scores present when games are).
 4. **publish**: write-audit-publish to Iceberg on Glue: stage each dataset on a private branch, audit the branches,
    then move `main` and refresh the tables in Snowflake. A failed audit leaves `main` unchanged.
