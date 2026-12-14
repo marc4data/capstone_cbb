@@ -122,6 +122,6 @@ RED: audit `duplicate_key` (`test_audit_names_a_duplicate_key`), `null_key` (`te
 
 ## Clock
 
-Start 2026-12-13 4:40 PM / End 2026-12-13 10:12 PM, elapsed 5:32:13 (332:13) of wall time. The machine was off or asleep for part of that, so the elapsed time overstates the working time.
+Start 2026-12-13 4:40 PM / End 2026-12-13 10:12 PM, elapsed 5:32:13 of wall time. The machine was off or asleep for part of that, so the elapsed time overstates the working time.
 
-**Start 2026-12-13 4:40 PM / End 10:12 PM : 332:13**
+**Start 2026-12-13 4:40 PM / End 10:12 PM : 5:32:13**

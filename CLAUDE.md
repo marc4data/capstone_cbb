@@ -163,6 +163,7 @@ project-round-close cbb-<session>-R-###
 
 3. The clock line, measured rather than estimated, local time, as the last line:
    `**Start YYYY-MM-DD H:MM AM / End H:MM PM : MM:SS**`
+   Elapsed is `MM:SS` under an hour and `H:MM:SS` from an hour on (`5:32:13`, never `332:13`).
 
 A round whose body is a long live job (for example the backfill) says so when it cannot close: one
 progress line, what it is blocked on, what is already proven, and no handoff cell yet.
