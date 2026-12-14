@@ -30,7 +30,9 @@ Lands the run date (a UTC day) plus a look-back window (default 3 days, to catch
 3. **verify**: audits the landed batch (no null or duplicate keys, box scores present when games are).
 4. **publish**: write-audit-publish to Iceberg on Glue: stage each dataset on a private branch, audit the branches,
    then move `main` and refresh the tables in Snowflake. A failed audit leaves `main` unchanged.
-5. **record_run**: replaces this date's row in the run log. Runs only after publish succeeds.
+5. **dbt**: `source freshness`, `dbt build` (staging, snapshots, facts, quarantine, validated mart, unit tests), then
+   `dbt test` (the quality gate). A test that errors, or more than `dq.max_quarantined_share_pct` of games quarantined, fails the task.
+6. **record_run**: replaces this date's row in the run log, with the dbt summary. Runs only after dbt succeeds.
 
 Every task is safe to rerun for the same `ds`: landing and the run log replace, never append. Every API call
 carries a tag with the DAG, task, date and run, so a run can be joined across the call log and the run log.
@@ -133,10 +135,49 @@ def wap_publish(run_ds, staged, audited):
         return publish.publish_all(runtime.make_catalog(), staged, refresh)
 
 
+def _run_dbt(step, run_ds):
+    from cbb import dbt_run
+    dag_id, task_id, run_id = _ctx()
+    return dbt_run.run_step(step, dag=dag_id, task=task_id, ds=run_ds, run=run_id, timeout_s=CFG["dbt"]["step_timeout_s"])
+
+
 @task
-def record_run(run_ds, plan_summary, extraction, verification, published):
+def dbt_freshness(run_ds, published):
+    """DQ-07: source freshness (warn after 30 h, error after 54 h)."""
+    return _run_dbt("freshness", run_ds)
+
+
+@task
+def dbt_build(run_ds, freshness):
+    """Models, snapshots and unit tests. Builds quarantine_games and mart_validated_games."""
+    return {"freshness": freshness, "build": _run_dbt("build", run_ds)}
+
+
+@task
+def dbt_test(run_ds, built):
+    """Data tests (failing rows stored in the quarantine schema). Fails on an error-level test or too many quarantined games."""
+    import os
+    from cbb import dbt_run
+    from cbb.airflow_common import tagged_connection
+    from cbb.snowflake_conn import connect
+    summary = _run_dbt("test", run_ds)
+    dag_id, task_id, run_id = _ctx()
+    with tagged_connection(connect, dag=dag_id, task=task_id, ds=run_ds, run=run_id) as conn:
+        def execute(sql):
+            cur = conn.cursor()
+            cur.execute(sql)
+            return cur.fetchall()
+        summary["quarantine"] = dbt_run.quarantine_summary(execute, os.environ["SNOWFLAKE_DATABASE"],
+                                                           os.environ["DBT_SCHEMA_MARTS"], os.environ["DBT_SCHEMA_QUARANTINE"])
+    dbt_run.check_quarantine_share(summary["quarantine"], CFG["dq"]["max_quarantined_share_pct"])
+    return {"freshness": built["freshness"], "build": built["build"], "test": summary}
+
+
+@task
+def record_run(run_ds, plan_summary, extraction, verification, published, dbt_summary):
     ctx, run_id, _ = _services(run_ds)
-    summary = {"plan": plan_summary, "extraction": extraction, "verification": verification, "published": published}
+    summary = {"plan": plan_summary, "extraction": extraction, "verification": verification, "published": published,
+               "dbt": dbt_summary}
     dag_id, _, _ = _ctx()
     with ctx as svc:
         return svc.run_log.record(dag_id, run_ds, f"{run_ds}T00:00:00Z", run_id, summary)
@@ -183,7 +224,11 @@ def cbb_daily():
         staged = wap_stage(RUN_DS, planned, verified)
         audited = wap_audit(RUN_DS, staged)
         published = wap_publish(RUN_DS, staged, audited)
-    record_run(RUN_DS, planned, results, verified, published)
+    with TaskGroup("dbt"):
+        fresh = dbt_freshness(RUN_DS, published)
+        built = dbt_build(RUN_DS, fresh)
+        tested = dbt_test(RUN_DS, built)
+    record_run(RUN_DS, planned, results, verified, published, tested)
 
 
 cbb_daily()

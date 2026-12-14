@@ -44,6 +44,11 @@ daily:                                 # FR-05
     - {dataset: ratings_adjusted,    endpoint: ratings/adjusted,    key: [season, teamId]}
     - {dataset: teams,               endpoint: teams,               key: id}
 
+dbt:                                   # R-007: dbt runs inside cbb_daily (OP-10), from .venv-dev, as a subprocess with the run tag
+  step_timeout_s: 900                  # one dbt command may run this long before the task fails
+dq:                                    # quality gate (REQUIREMENTS.md section 6)
+  max_quarantined_share_pct: 2.0       # more quarantined games than this share of all games fails the run: a bad load must not quietly pass
+
 live:                                  # FR-10, FR-11 (decision D4: confirm at phase 4)
   high_threshold: 10
   window_before_tipoff_min: 30

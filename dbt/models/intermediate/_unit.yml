@@ -1,0 +1,49 @@
+version: 2
+
+unit_tests:
+  - name: box_score_delta_exact_unexplained_and_explained_by_team_line
+    description: DQ-05 / DQ-09. Delta 0 passes; a 2-point delta stays in both columns; a TEAM pseudo-player line clears delta_incl_team but not delta_excl_team.
+    model: int_box_score_delta
+    given:
+      - input: ref('stg_team_game')
+        rows:
+          - {game_id: 1, team_id: 10, game_date: '2026-12-01', points: 70}
+          - {game_id: 2, team_id: 20, game_date: '2026-12-01', points: 72}
+          - {game_id: 3, team_id: 30, game_date: '2026-12-01', points: 80}
+      - input: ref('stg_player_game')
+        rows:
+          - {game_id: 1, team_id: 10, athlete_id: 100, player_name: A, points: 40}
+          - {game_id: 1, team_id: 10, athlete_id: 101, player_name: B, points: 30}
+          - {game_id: 2, team_id: 20, athlete_id: 200, player_name: C, points: 40}
+          - {game_id: 2, team_id: 20, athlete_id: 201, player_name: D, points: 30}
+          - {game_id: 3, team_id: 30, athlete_id: 300, player_name: E, points: 75}
+          - {game_id: 3, team_id: 30, athlete_id: null, player_name: TEAM, points: 5}
+    expect:
+      rows:
+        - {game_id: 1, team_id: 10, team_points: 70, player_points: 70, team_line_points: null, delta_excl_team: 0, delta_incl_team: 0}
+        - {game_id: 2, team_id: 20, team_points: 72, player_points: 70, team_line_points: null, delta_excl_team: 2, delta_incl_team: 2}
+        - {game_id: 3, team_id: 30, team_points: 80, player_points: 75, team_line_points: 5, delta_excl_team: 5, delta_incl_team: 0}
+  - name: points_z_uses_only_earlier_games_and_needs_three_of_them
+    description: AG-02 / DQ-09. Games of 8, 12, 10 then 16 points; the 16 is 3 standard deviations over the earlier mean of 10 (sd 2). The first three have too few earlier games for a z-score.
+    model: int_player_game_z
+    given:
+      - input: ref('fct_player_game')
+        rows:
+          - {game_id: 1, team_id: 1, athlete_id: 7, season: 2027, game_date: '2026-11-01', points: 8, minutes: 20}
+          - {game_id: 2, team_id: 1, athlete_id: 7, season: 2027, game_date: '2026-11-04', points: 12, minutes: 20}
+          - {game_id: 3, team_id: 1, athlete_id: 7, season: 2027, game_date: '2026-11-08', points: 10, minutes: 20}
+          - {game_id: 4, team_id: 1, athlete_id: 7, season: 2027, game_date: '2026-11-12', points: 16, minutes: 20}
+          - {game_id: 5, team_id: 1, athlete_id: 8, season: 2027, game_date: '2026-11-12', points: 30, minutes: 20}
+      - input: ref('fct_game')
+        rows:
+          - {game_id: 1, game_kind: regular}
+          - {game_id: 2, game_kind: regular}
+          - {game_id: 3, game_kind: regular}
+          - {game_id: 4, game_kind: regular}
+          - {game_id: 5, game_kind: exhibition}
+    expect:
+      rows:
+        - {game_id: 1, athlete_id: 7, prior_games: 0, prior_mean: null, prior_stddev: null, points_z: null}
+        - {game_id: 2, athlete_id: 7, prior_games: 1, prior_mean: 8, prior_stddev: null, points_z: null}
+        - {game_id: 3, athlete_id: 7, prior_games: 2, prior_mean: 10, prior_stddev: 2.8284271247461903, points_z: null}
+        - {game_id: 4, athlete_id: 7, prior_games: 3, prior_mean: 10, prior_stddev: 2, points_z: 3}

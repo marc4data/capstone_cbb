@@ -1,4 +1,6 @@
-# Copy to dbt/profiles.yml (git-ignored) and fill in. Key-pair auth; keep the .p8 outside this repo.
+# Copy to dbt/profiles.yml (git-ignored). Key-pair auth; keep the .p8 outside this repo. Every value comes from .env:
+#   set -a; . ./.env; set +a      (or let direnv do it) before running dbt from .venv-dev.
+# Schemas are not set here: the layer schemas come from DBT_SCHEMA_* in .env (macros/generate_schema_name.sql).
 cbb:
   target: dev
   outputs:
@@ -11,5 +13,11 @@ cbb:
       role: "{{ env_var('SNOWFLAKE_ROLE') }}"
       warehouse: "{{ env_var('SNOWFLAKE_WAREHOUSE_DBT') }}"
       database: "{{ env_var('SNOWFLAKE_DATABASE') }}"
-      schema: DBT_DEV
+      schema: "{{ env_var('DBT_SCHEMA_MARTS') }}"
       threads: 4
+      client_session_keep_alive: false
+      # OP-20: the run tag for the session (dag, task, ds, run). scripts/run_dbt.py sets DBT_QUERY_TAG; hand runs get dag=manual.
+      query_tag: "{{ env_var('DBT_QUERY_TAG', '{\"dag\":\"manual\",\"task\":\"dbt\",\"ds\":\"unset\",\"run\":\"hand\"}') }}"
+      connect_retries: 2
+      connect_timeout: 30
+      query_timeout: 1200

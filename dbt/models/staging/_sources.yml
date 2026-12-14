@@ -1,0 +1,85 @@
+version: 2
+
+# The 13 raw Iceberg tables Snowflake reads through the catalog-linked database (R-005, R-006). Snowflake creates them;
+# PyIceberg writes them. Names are lower case inside the linked database, so schema and identifier are quoted.
+sources:
+  - name: raw
+    database: "{{ env_var('GLUE_ICEBERG_DATABASE') }}"
+    schema: "{{ env_var('GLUE_ICEBERG_NAMESPACE') }}"
+    quoting:
+      database: false
+      schema: true
+      identifier: true
+    config:
+      loaded_at_field: '"_loaded_at_utc"'
+    tables:
+      - name: games
+        identifier: "{{ env_var('GLUE_TABLE_PREFIX', 'raw_') }}games"
+        # DQ-07: warn after 30 h, error after 54 h without a load
+        config:
+          freshness:
+            warn_after: {count: 30, period: hour}
+            error_after: {count: 54, period: hour}
+      - name: games_media
+        identifier: "{{ env_var('GLUE_TABLE_PREFIX', 'raw_') }}games_media"
+        # DQ-07: warn after 30 h, error after 54 h without a load
+        config:
+          freshness:
+            warn_after: {count: 30, period: hour}
+            error_after: {count: 54, period: hour}
+      - name: lines
+        identifier: "{{ env_var('GLUE_TABLE_PREFIX', 'raw_') }}lines"
+        # DQ-07: warn after 30 h, error after 54 h without a load
+        config:
+          freshness:
+            warn_after: {count: 30, period: hour}
+            error_after: {count: 54, period: hour}
+      - name: games_teams
+        identifier: "{{ env_var('GLUE_TABLE_PREFIX', 'raw_') }}games_teams"
+        # DQ-07: warn after 30 h, error after 54 h without a load
+        config:
+          freshness:
+            warn_after: {count: 30, period: hour}
+            error_after: {count: 54, period: hour}
+      - name: games_players
+        identifier: "{{ env_var('GLUE_TABLE_PREFIX', 'raw_') }}games_players"
+        # DQ-07: warn after 30 h, error after 54 h without a load
+        config:
+          freshness:
+            warn_after: {count: 30, period: hour}
+            error_after: {count: 54, period: hour}
+      - name: plays_date
+        identifier: "{{ env_var('GLUE_TABLE_PREFIX', 'raw_') }}plays_date"
+        # DQ-07: warn after 30 h, error after 54 h without a load
+        config:
+          freshness:
+            warn_after: {count: 30, period: hour}
+            error_after: {count: 54, period: hour}
+      - name: rankings
+        identifier: "{{ env_var('GLUE_TABLE_PREFIX', 'raw_') }}rankings"
+        config:
+          freshness: null
+      - name: teams
+        identifier: "{{ env_var('GLUE_TABLE_PREFIX', 'raw_') }}teams"
+        config:
+          freshness: null
+      - name: stats_player_season
+        identifier: "{{ env_var('GLUE_TABLE_PREFIX', 'raw_') }}stats_player_season"
+        config:
+          freshness: null
+      - name: ratings_adjusted
+        identifier: "{{ env_var('GLUE_TABLE_PREFIX', 'raw_') }}ratings_adjusted"
+        config:
+          freshness: null
+      - name: conferences
+        identifier: "{{ env_var('GLUE_TABLE_PREFIX', 'raw_') }}conferences"
+        config:
+          freshness: null
+      - name: conferences_history
+        identifier: "{{ env_var('GLUE_TABLE_PREFIX', 'raw_') }}conferences_history"
+        config:
+          freshness: null
+      - name: plays_types
+        identifier: "{{ env_var('GLUE_TABLE_PREFIX', 'raw_') }}plays_types"
+        config:
+          freshness: null

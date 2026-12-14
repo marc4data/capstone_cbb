@@ -1,0 +1,89 @@
+version: 2
+
+models:
+  - name: stg_games
+    description: One row per game (latest load). UTC tip-off, game-local time from one macro (FR-32).
+    columns:
+      - name: game_id
+        data_tests: [unique, not_null]
+      - name: status
+        description: Lower-cased CBBD status. 'cancelled' is the API's spelling; DQ-03 lists 'canceled', both are accepted.
+        data_tests:
+          - accepted_values: {arguments: {values: [scheduled, in progress, final, postponed, canceled, cancelled, forfeit]}}
+      - name: game_kind
+        description: regular, tournament (a regular-season event or conference tournament), postseason, exhibition.
+        data_tests:
+          - not_null
+          - accepted_values: {arguments: {values: [regular, tournament, postseason, exhibition]}}
+      - name: tipoff_utc
+        data_tests: [not_null]
+      - name: home_team_id
+        data_tests: [not_null]
+      - name: away_team_id
+        data_tests: [not_null]
+  - name: stg_team_game
+    description: One row per game per team; teamStats and opponentStats flattened (opp_ prefix).
+    data_tests:
+      - unique_combination: {arguments: {columns: [game_id, team_id]}}
+    columns:
+      - name: game_id
+        data_tests:
+          - not_null
+          - relationships: {arguments: {to: ref('stg_games'), field: game_id}}
+      - name: team_id
+        data_tests: [not_null]
+  - name: stg_player_game
+    description: One row per player per game (the box score's players list, flattened).
+    data_tests:
+      - unique_combination: {arguments: {columns: [game_id, team_id, athlete_id]}}
+    columns:
+      - name: game_id
+        data_tests:
+          - not_null
+          - relationships: {arguments: {to: ref('stg_games'), field: game_id}}
+      - name: athlete_id
+        data_tests: [not_null]
+  - name: stg_plays
+    description: One row per play (CBBD play id). period_label is 1, 2, OT, 2OT or 3OT+.
+    columns:
+      - name: play_id
+        data_tests: [unique, not_null]
+      - name: game_id
+        data_tests:
+          - not_null
+          - relationships: {arguments: {to: ref('stg_games'), field: game_id}}
+      - name: period_label
+        data_tests:
+          - accepted_values: {arguments: {values: ['1', '2', 'OT', '2OT', '3OT+']}}
+  - name: stg_lines
+    data_tests:
+      - unique_combination: {arguments: {columns: [game_id, provider]}}
+    columns:
+      - name: game_id
+        data_tests:
+          - relationships: {arguments: {to: ref('stg_games'), field: game_id}}
+  - name: stg_broadcasts
+    columns:
+      - name: game_id
+        data_tests:
+          - relationships: {arguments: {to: ref('stg_games'), field: game_id}}
+  - name: stg_teams
+    data_tests:
+      - unique_combination: {arguments: {columns: [team_id, season]}}
+  - name: stg_rankings
+    data_tests:
+      - unique_combination: {arguments: {columns: [season, week, poll_type, team_id]}}
+  - name: stg_player_season
+    data_tests:
+      - unique_combination: {arguments: {columns: [season, team_id, athlete_id]}}
+  - name: stg_ratings_adjusted
+    data_tests:
+      - unique_combination: {arguments: {columns: [season, team_id]}}
+  - name: stg_conferences
+    columns:
+      - name: conference_id
+        data_tests: [unique, not_null]
+  - name: stg_play_types
+    columns:
+      - name: play_type_id
+        data_tests: [unique, not_null]

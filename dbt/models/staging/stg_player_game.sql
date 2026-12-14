@@ -1,0 +1,38 @@
+{{ config(tags=['staging']) }}
+{#- One row per player per game: the `players` list of each team box score, flattened. -#}
+with raw as ({{ latest_raw('games_players', ['"game_id"', '"team_id"']) }})
+select
+    raw."game_id"::bigint                  as game_id,
+    raw."team_id"::bigint                  as team_id,
+    p.value:athleteId::bigint              as athlete_id,
+    raw."game_date"::date                  as game_date,
+    raw."season"::int                      as season,
+    p.value:name::string                   as player_name,
+    p.value:position::string               as position,
+    p.value:starter::boolean               as starter,
+    p.value:ejected::boolean               as ejected,
+    p.value:minutes::int                   as minutes,
+    p.value:points::int                    as points,
+    p.value:assists::int                   as assists,
+    p.value:steals::int                    as steals,
+    p.value:blocks::int                    as blocks,
+    p.value:turnovers::int                 as turnovers,
+    p.value:fouls::int                     as fouls,
+    p.value:rebounds.total::int            as rebounds,
+    p.value:rebounds.offensive::int        as offensive_rebounds,
+    p.value:rebounds.defensive::int        as defensive_rebounds,
+    p.value:fieldGoals.made::int           as fgm,
+    p.value:fieldGoals.attempted::int      as fga,
+    p.value:threePointFieldGoals.made::int as fg3m,
+    p.value:threePointFieldGoals.attempted::int as fg3a,
+    p.value:freeThrows.made::int           as ftm,
+    p.value:freeThrows.attempted::int      as fta,
+    p.value:gameScore::float               as game_score,
+    p.value:usage::float                   as usage,
+    p.value:offensiveRating::float         as offensive_rating,
+    p.value:defensiveRating::float         as defensive_rating,
+    p.value:netRating::float               as net_rating,
+    p.value:effectiveFieldGoalPct::float   as effective_fg_pct,
+    p.value:trueShootingPct::float         as true_shooting_pct,
+    raw."_loaded_at_utc"                   as loaded_at_utc
+from raw, lateral flatten(input => parse_json(raw."record_json"):players) p

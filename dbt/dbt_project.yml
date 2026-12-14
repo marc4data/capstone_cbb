@@ -1,20 +1,55 @@
 name: cbb
-version: "0.1.0"
+version: "0.2.0"
 profile: cbb
+config-version: 2
 
 model-paths: ["models"]
 macro-paths: ["macros"]
 snapshot-paths: ["snapshots"]
 test-paths: ["tests"]
 
+vars:
+  game_tz: US/Eastern            # FR-32: must equal time.game_tz in include/cbb/config.yaml (tests/test_dbt_project.py checks)
+  lookback_days: 3               # FR-34: incremental window, equals daily.lookback_days in config.yaml (checked)
+  allow_full_refresh: false      # FR-38: a full refresh of an incremental fact needs --vars '{allow_full_refresh: true}'
+  scratch_tables: []             # demonstration only: raw tables read from the scratch schema instead of DAY1_GLUE
+  # DQ-06, plausible ranges (configurable)
+  max_team_points: 200
+  min_team_points: 20
+  max_player_minutes: 70         # a 5-overtime game is 65 minutes
+  z_min_prior_games: 3           # AG-02: a standout z-score needs at least this many earlier games
+  # DQ-03 accepted values
+  game_statuses: [scheduled, in progress, final, postponed, canceled, cancelled, forfeit]
+  exhibition_game_types: [EXH, EXHIBITION, SCRIMMAGE]
+
 models:
   cbb:
-    staging:
-      +materialized: view
-    marts:
-      +materialized: table
-    content:
-      +materialized: table
     +persist_docs:
       relation: true
       columns: true
+    +query_tag: "{{ env_var('DBT_QUERY_TAG', '{\"dag\":\"manual\",\"task\":\"dbt\",\"ds\":\"unset\",\"run\":\"hand\"}') }}"
+    staging:
+      +materialized: view
+      +schema: staging
+    marts:
+      +materialized: table
+      +schema: marts
+    quarantine:
+      +materialized: table
+      +schema: quarantine
+    intermediate:
+      +materialized: view
+      +schema: staging
+    content:
+      +materialized: table
+      +schema: marts
+
+snapshots:
+  cbb:
+    +schema: snapshots
+    +query_tag: "{{ env_var('DBT_QUERY_TAG', '{\"dag\":\"manual\",\"task\":\"dbt\",\"ds\":\"unset\",\"run\":\"hand\"}') }}"
+
+tests:
+  cbb:
+    +store_failures: true
+    +schema: quarantine

@@ -1,0 +1,44 @@
+version: 2
+
+models:
+  - name: fct_game
+    description: One row per game with scores, status, venue, local date, and a consensus spread and total across sportsbooks.
+    columns:
+      - name: game_id
+        data_tests: [unique, not_null]
+  - name: fct_team_game
+    description: Incremental (merge), window on game_date. One row per game per team.
+    data_tests:
+      - unique_combination: {arguments: {columns: [game_id, team_id]}}
+  - name: fct_player_game
+    description: Incremental (merge), window on game_date. One row per player per game.
+    data_tests:
+      - unique_combination: {arguments: {columns: [game_id, team_id, athlete_id]}}
+  - name: fct_plays
+    description: Incremental (merge), window on game_date, clustered by season and game_date. One row per play (FR-40).
+    columns:
+      - name: play_id
+        data_tests: [unique, not_null]
+  - name: quarantine_games
+    description: Every game a quarantining rule flags, with rule_failed and the detail.
+    columns:
+      - name: game_id
+        data_tests: [not_null]
+      - name: rule_failed
+        data_tests: [not_null]
+  - name: mart_validated_games
+    description: Games with no quarantining failure. The only source for content marts (FR-36).
+    columns:
+      - name: game_id
+        data_tests:
+          - unique
+          - not_null
+          - relationships: {arguments: {to: ref('fct_game'), field: game_id}}
+  - name: dim_team
+    description: SCD2 from snap_team (FR-33).
+  - name: dim_player
+    description: SCD2 from snap_player (FR-33).
+  - name: dim_team_season
+    description: A team's conference in each season; changed_conference marks a realignment.
+    data_tests:
+      - unique_combination: {arguments: {columns: [team_id, season]}}
