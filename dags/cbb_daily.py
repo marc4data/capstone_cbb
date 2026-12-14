@@ -53,12 +53,14 @@ def _services(run_ds):
 @task
 def plan(run_ds, lookback_days):
     from cbb import runtime
-    from cbb.daily.window import daily_dates, season_of
+    from cbb.daily.window import daily_dates, forward_dates, season_of
     dates = daily_dates(run_ds, int(lookback_days))
+    forward = forward_dates(run_ds, int(DAILY.get("forward_days", 0)))
     ctx, _, _ = _services(run_ds)
     with ctx as svc:
         pool = runtime.check_pool(svc.client, CFG)
-    return {"ds": run_ds, "dates": [d.isoformat() for d in dates], "season": season_of(dates[-1]), "pool": pool}
+    return {"ds": run_ds, "dates": [d.isoformat() for d in dates],
+            "forward_dates": [d.isoformat() for d in forward], "season": season_of(dates[-1]), "pool": pool}
 
 
 def _dates(plan_summary):
@@ -66,11 +68,17 @@ def _dates(plan_summary):
     return [date.fromisoformat(d) for d in plan_summary["dates"]]
 
 
+def _forward(plan_summary):
+    from datetime import date
+    return [date.fromisoformat(d) for d in plan_summary.get("forward_dates", [])]
+
+
 def _extract(run_ds, plan_summary, dataset, kind, fn):
     ctx, run_id, tag = _services(run_ds)
     item = next(i for i in DAILY[kind] if i["dataset"] == dataset)
     with ctx as svc:
-        return fn(item, _dates(plan_summary), client=svc.client, landing=svc.landing, ds=run_ds, run_id=run_id, tag=tag)
+        extra = {"forward": _forward(plan_summary)} if kind == "windowed" else {}
+        return fn(item, _dates(plan_summary), client=svc.client, landing=svc.landing, ds=run_ds, run_id=run_id, tag=tag, **extra)
 
 
 @task
@@ -105,7 +113,7 @@ def wap_stage(run_ds, plan_summary, verification):
     from cbb.daily import publish
     dag_id, task_id, run_id = _ctx()
     return publish.stage_all(runtime.make_catalog(), runtime.make_landing(), runtime.iceberg_target, run_ds, run_id, DAILY,
-                             _dates(plan_summary), plan_summary["season"])
+                             _dates(plan_summary), plan_summary["season"], _forward(plan_summary))
 
 
 @task

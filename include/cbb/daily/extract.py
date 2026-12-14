@@ -9,8 +9,12 @@ from cbb.daily.window import bounds, season_of
 
 
 
-def extract_windowed(item: dict, dates: list[date], *, client, landing, ds, run_id, tag) -> dict:
-    """games, games/media, games/teams, games/players, lines for the whole date window, split if capped."""
+def extract_windowed(item: dict, dates: list[date], *, client, landing, ds, run_id, tag, forward: list[date] = ()) -> dict:
+    """games, games/media, games/teams, games/players, lines for the whole date window, split if capped.
+
+    Items marked `forward` also cover the upcoming `forward` dates (R-028); box scores never do."""
+    if item.get("forward") and forward:
+        dates = list(dates) + list(forward)
     start, end = bounds(dates)
     season = season_of(dates[-1])
     seasons = {season_of(d) for d in dates}

@@ -10,7 +10,7 @@ from cbb.daily import extract
 from cbb.daily.landing import LocalLanding
 from cbb.daily.runlog import FileRunLog, SnowflakeRunLog
 from cbb.daily.verify import AuditFailed, audit_dataset, verify_batch
-from cbb.daily.window import bounds, daily_dates, season_of
+from cbb.daily.window import bounds, daily_dates, forward_dates, season_of
 
 
 # ---- window (FR-05) ---------------------------------------------------------------------------------
@@ -191,6 +191,28 @@ def test_extract_windowed_splits_when_capped(tmp_path):
     out = extract.extract_windowed({"dataset": "games", "endpoint": "games", "cap": 100}, daily_dates("2026-12-11", 3),
                                    client=client, landing=LocalLanding(tmp_path), ds="2026-12-11", run_id="r", tag="T")
     assert out["rows"] == 4 * 24 * 2 and out["splits"] >= 1
+
+
+def test_forward_dates_are_the_days_after_the_run_date():
+    assert forward_dates("2026-12-30", 3) == [date(2026, 12, 31), date(2027, 1, 1), date(2027, 1, 2)]
+    assert forward_dates("2026-12-11", 0) == []
+
+
+def test_forward_items_cover_the_upcoming_days_and_box_scores_do_not(tmp_path):
+    seen = []
+    client = FakeClient(lambda e, p: seen.append((p["startDateRange"], p["endDateRange"])) or [])
+    past, ahead = daily_dates("2026-12-11", 3), forward_dates("2026-12-11", 7)
+    kw = dict(client=client, landing=LocalLanding(tmp_path), ds="2026-12-11", run_id="r", tag="T", forward=ahead)
+    extract.extract_windowed({"dataset": "games", "endpoint": "games", "cap": 100, "forward": True}, past, **kw)
+    extract.extract_windowed({"dataset": "games_teams", "endpoint": "games/teams", "cap": 100}, past, **kw)
+    assert seen == [("2026-12-08T00:00:00Z", "2026-12-19T00:00:00Z"), ("2026-12-08T00:00:00Z", "2026-12-12T00:00:00Z")]
+
+
+def test_stage_all_gives_forward_datasets_the_longer_scope():
+    from cbb.daily import publish
+    item = {"dataset": "games", "forward": True}
+    assert len(publish.dates_for(item, daily_dates("2026-12-11", 3), forward_dates("2026-12-11", 7))) == 11
+    assert len(publish.dates_for({"dataset": "games_teams"}, daily_dates("2026-12-11", 3), forward_dates("2026-12-11", 7))) == 4
 
 
 # ---- verification (FR-06 audit) --------------------------------------------------------------------------

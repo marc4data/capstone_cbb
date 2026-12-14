@@ -10,6 +10,10 @@ def dataset_names(cfg_daily: dict) -> list[str]:
     return [i["dataset"] for k in ("windowed", "per_date", "season_wide") for i in cfg_daily[k]]
 
 
+def dates_for(item: dict, dates: list[date], forward: list[date]) -> list[date]:
+    return list(dates) + list(forward) if item.get("forward") else list(dates)
+
+
 def scope_for(dataset: str, dates: list[date], season: int) -> dict:
     """What a daily run replaces: the date window, the season (rankings) or the whole table."""
     kind = datasets.spec(dataset).scope_kind
@@ -18,9 +22,14 @@ def scope_for(dataset: str, dates: list[date], season: int) -> dict:
     return {"season": season} if kind == "season" else {"all": True}
 
 
-def stage_all(catalog, landing, target_for, ds: str, run_id: str, cfg_daily: dict, dates: list[date], season: int) -> dict:
-    """Stage every dataset's rows on a private branch. An empty dataset is staged as an empty scope."""
-    return {d: wap.stage(catalog, target_for(d), d, run_id, landing.read_envelopes(d, ds), scope_for(d, dates, season))
+def stage_all(catalog, landing, target_for, ds: str, run_id: str, cfg_daily: dict, dates: list[date], season: int,
+              forward: list[date] = ()) -> dict:
+    """Stage every dataset's rows on a private branch. An empty dataset is staged as an empty scope.
+
+    Datasets marked `forward` replace the past window plus the upcoming dates (R-028)."""
+    items = {i["dataset"]: i for k in ("windowed", "per_date", "season_wide") for i in cfg_daily[k]}
+    return {d: wap.stage(catalog, target_for(d), d, run_id, landing.read_envelopes(d, ds),
+                         scope_for(d, dates_for(items[d], dates, list(forward)), season))
             for d in dataset_names(cfg_daily)}
 
 

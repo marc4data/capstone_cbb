@@ -170,6 +170,13 @@ progress line, what it is blocked on, what is already proven, and no handoff cel
 
 ## Known traps
 
+- **The Airflow instance reads `.env` only when it starts.** A task that needs a new variable fails until the instance is
+  restarted. `astro dev stop` fails in standalone mode here: stop this project's own `capstone_cbb/.venv/bin/airflow`
+  processes by pid, remove `.astro/standalone/airflow.pid`, then run the start command (README troubleshooting).
+- **`cbb_daily` is unpaused** since 2026-12-14. Every scheduled run spends about 13 CBBD calls. Pause it before any change
+  that could break it mid-run, and say so in the report.
+- **A scheduled run's `ds` is the run day** (Airflow 3 cron timetable): the 00:00 UTC run of 2026-12-14 has ds 2026-12-14.
+
 - **Astro standalone and the metadata DB.** In the class labs, the running standalone instance wrote
   its metadata DB under `w2d1_airflow/.astro/standalone/airflow.db` instead of the project's own
   folder. Before starting this project's Airflow, check which standalone instance is running and where

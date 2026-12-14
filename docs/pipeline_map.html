@@ -136,7 +136,7 @@ footer{color:var(--muted);font-size:12px;margin-top:20px}
 <body>
 <div class="top" id="top">
   <h1>cbb pipeline map: who runs what, in which layer, and where it logs</h1>
-  <div class="meta">Built from the repo at <code>6998987</code> on 2026-12-13 (R-027). Solid = built and proven; dashed = planned in REQUIREMENTS.md. Numbers are from the R-005 and R-006 reports.</div>
+  <div class="meta">Built from the repo at <code>ef8181f</code> on 2026-12-13 (R-027, updated after R-020). Solid = built and proven; dashed = planned in REQUIREMENTS.md. Numbers are from the R-005, R-006 and R-020 reports.</div>
   <div class="stats" id="stats"></div>
   <div class="tabs" id="tabs">
     <button class="tab on" data-v="map">Map</button>
@@ -179,7 +179,7 @@ footer{color:var(--muted);font-size:12px;margin-top:20px}
     <p class="hint">Every piece on the map, searchable with the box above. Click a row for its details.</p>
     <table class="ftable"><thead><tr><th>Piece</th><th>Path</th><th>Lane</th><th>Layer</th><th>Status</th><th>Logs</th><th>Requests</th></tr></thead><tbody id="ftbody"></tbody></table>
   </section>
-  <footer>Regenerate this page whenever a round changes a file it names (register row R-027). Not yet confirmed: the per-task log path of the standalone Airflow instance (R-020 reports it).</footer>
+  <footer>Regenerate this page whenever a round changes a file it names (register row R-027). Known gap (R-028): upcoming games and their lines are refreshed only when their date enters the 3-day look-back.</footer>
 </main>
 
 <aside class="drawer" id="drawer"><button class="x" onclick="closeDrawer()">×</button><div id="dbody"></div></aside>
@@ -188,12 +188,12 @@ footer{color:var(--muted);font-size:12px;margin-top:20px}
 const OPS = 'BOOTCAMP.STUDENT_MALEX_CBB_OPS';
 const RAWDB = 'DAY1_GLUE."malex_cbb"';
 const STATS = [
-  ['12', 'raw Iceberg tables (13 with lines, R-025)'],
-  ['4,032,273', 'raw rows, Snowflake = PyIceberg'],
-  ['3,950,386', 'plays (FR-40 > 1M)'],
-  ['2025-11-03 → 2026-12-12', 'plays loaded'],
-  ['5,889 / 75,000', 'API calls used this month (last read, R-005)'],
-  ['paused', 'cbb_daily in Airflow until R-020'],
+  ['13', 'raw Iceberg tables, Snowflake = PyIceberg'],
+  ['≈4.0M', 'plays, 2025-11-03 → 2026-12-14 (FR-40 > 1M)'],
+  ['unpaused', 'cbb_daily runs @daily 00:00 UTC (4 PM Pacific)'],
+  ['13', 'API calls per daily run (measured, R-020)'],
+  ['69,021 / 75,000', 'API calls left in the shared pool (R-020)'],
+  ['16 / 16', 'tasks green in the first scheduled run'],
 ];
 const LANES = [
   ['airflow', 'Airflow', 'Astro standalone, :8081'],
@@ -229,9 +229,9 @@ add('af_ui', 'Airflow UI', 'http://localhost:8081', 'airflow', 'serve', 'built',
   'Runs, task states, task logs, XCom summaries.',
   {views: [6, 7], detail: "This project's own Astro standalone instance (separate from w3d1 on :8080). Start: <code>astro dev start --standalone --port 8081 --no-proxy --no-browser</code>. DAGs start paused. The instance writes logs 6 to 8.", logs: [6, 7, 8], reqs: ['OP-10']});
 add('af_extract', 'cbb_daily · plan, extract, verify', 'dags/cbb_daily.py', 'airflow', 'land', 'built', 'Airflow DAG (first half)',
-  'Picks the dates, calls the API per dataset, lands files, checks them.',
+  'Picks the dates, calls the API per dataset (13 calls a run), lands files, checks them.',
   {invokes: ['client', 'extract', 'verify', 'config', 'conn'], writes: ['landing'], logs: [1, 4, 6, 7],
-   detail: 'Tasks <code>plan</code> → TaskGroup <code>extract</code> (one task per dataset: games, games_media, games_teams, games_players, plays_date, rankings; R-020 adds lines, stats_player_season, ratings_adjusted, teams) → <code>verify</code>. DAG settings follow the course-search reference: paused on creation, one active run, retries 2 with backoff, 20-min task timeout.',
+   detail: 'Tasks <code>plan</code> → TaskGroup <code>extract</code> (one task per dataset: games, games_media, games_teams, games_players, lines, plays_date, rankings, stats_player_season, ratings_adjusted, teams) → <code>verify</code>. DAG settings follow the course-search reference: paused on creation, one active run, retries 2 with backoff, 20-min task timeout.',
    reqs: ['R-003', 'R-020', 'FR-05', 'OP-10', 'OP-20 to OP-26']});
 add('af_publish', 'cbb_daily · publish, record_run', 'dags/cbb_daily.py', 'airflow', 'raw', 'built', 'Airflow DAG (second half)',
   'Write-audit-publish to Iceberg, Snowflake refresh, one run-log row.',
@@ -280,7 +280,7 @@ add('agent', 'agent', 'include/cbb/agent/ (empty)', 'py', 'act', 'planned', 'mod
 add('explore_raw', 'explore/raw/', 'explore/raw/ (685 MB, git-ignored)', 'store', 'land', 'built', 'local files', 'The one-time pull: gzipped JSON lines per endpoint and date, plus manifest.jsonl.', {reqs: ['R-002', 'R-006']});
 add('landing', 'data/landing/', 'data/landing/ (git-ignored)', 'store', 'land', 'built', 'local files', "The daily DAG's landed files, before Iceberg.", {reqs: ['R-003']});
 add('glue', 'Glue malex_cbb.raw_*', 'S3 + AWS Glue (us-west-2)', 'store', 'raw', 'built', 'Iceberg tables',
-  '12 tables (13 with lines): games, games_media, games_teams, games_players, plays_date, rankings, teams, stats_player_season, ratings_adjusted, conferences, conferences_history, plays_types.',
+  '13 tables: games, lines, games_media, games_teams, games_players, plays_date, rankings, teams, stats_player_season, ratings_adjusted, conferences, conferences_history, plays_types.',
   {views: [5], reqs: ['R-004', 'R-006', 'R-015']});
 add('branches', 'audit_… branches', 'Iceberg refs', 'store', 'raw', 'built', 'Iceberg branches', 'One private branch per table per run; dropped on publish or a failed audit.', {views: [5], reqs: ['FR-06']});
 // ---- snowflake
@@ -332,11 +332,11 @@ const LOGS = [
    cols: [['cbb-base', 'main snapshot before the write'], ['cbb-rows', 'rows staged'], ['cbb-run', 'the run id: the join key'], ['cbb-scope', 'the dates or season replaced'], ['cbb-collapsed', 'repeated keys merged'], ['cbb-outside', 'rows dropped as outside the window']],
    q: `# Python, .venv-dev, from the repo root (reads .env)\nfrom dotenv import load_dotenv; load_dotenv()\nimport sys; sys.path.insert(0, "include")\nfrom cbb import runtime\nt = runtime.make_catalog().load_table("malex_cbb.raw_games")\nfor s in t.snapshots()[-5:]:\n    print(s.snapshot_id, s.timestamp_ms, s.summary.additional_properties)`,
    lim: 'Snippet not run by Cowork; runtime.make_catalog is the function the DAG uses.'},
-  {n: 6, name: 'Airflow task logs', where: 'This folder\'s Astro standalone instance (.astro/standalone/). Exact per-task path: reported by R-020.', status: 'built',
+  {n: 6, name: 'Airflow task logs', where: '.astro/standalone/logs/dag_id=cbb_daily/run_id=&lt;run&gt;/task_id=&lt;task&gt;/attempt=&lt;n&gt;.log', status: 'built',
    grain: 'One file per DAG run, task and try.',
    cols: [['stdout / stderr', 'what the task printed, tracebacks'], ['retries', 'each try with its error'], ['return value', "the task's JSON summary (OP-21)"]],
-   q: 'Airflow UI http://localhost:8081 → cbb_daily → a run → a task → Logs',
-   lim: 'airflow dags test runs write under their own throwaway AIRFLOW_HOME (e.g. /tmp/cbb_af), not here.'},
+   q: 'ls .astro/standalone/logs/dag_id=cbb_daily/\ncat ".astro/standalone/logs/dag_id=cbb_daily/run_id=scheduled__2026-12-14T00:00:00+00:00/task_id=plan/attempt=2.log"',
+   lim: 'Also in the Airflow UI (http://localhost:8081 → cbb_daily → a run → a task → Logs). airflow dags test runs write under their own throwaway AIRFLOW_HOME (e.g. /tmp/cbb_af), not here.'},
   {n: 7, name: 'Airflow metadata DB', where: '.astro/standalone/airflow.db (SQLite)', status: 'built',
    grain: 'DAG runs, task instances, XCom.',
    cols: [['dag_run', 'run id, state, start and end'], ['task_instance', 'state, tries, duration per task'], ['xcom', "each task's returned summary"]],
@@ -364,7 +364,7 @@ P.forEach(p => p.readBy = P.filter(o => o.reads.includes(p.id)).map(o => o.id));
 P.forEach(p => p.writtenBy = P.filter(o => o.writes.includes(p.id)).map(o => o.id));
 
 const DAILY = [
-  {t: 'plan', what: 'Works out the dates to load: the run date plus the look-back (3 days). Checks the shared API pool with GET /info and refuses to start below 10,000 calls left.', reads: 'config.yaml, GET /info', writes: 'XCom: {ds, dates, season, pool}', logs: [1, 4, 6], fail: 'Too few calls left in the pool: the run stops before any data call.', code: 'include/cbb/daily/window.py · runtime.check_pool'},
+  {t: 'plan', what: 'Works out the dates to load: the run date (ds = the day the run starts, 00:00 UTC) plus the look-back (3 days). Checks the shared API pool with GET /info and refuses to start below 10,000 calls left.', reads: 'config.yaml, GET /info', writes: 'XCom: {ds, dates, season, pool}', logs: [1, 4, 6], fail: 'Too few calls left in the pool: the run stops before any data call.', code: 'include/cbb/daily/window.py · runtime.check_pool'},
   {t: 'extract_* (TaskGroup)', what: 'One task per dataset, in parallel. Windowed endpoints are split in half whenever a response hits the API cap; plays/date is one call per UTC date; season-wide datasets are fetched whole.', reads: 'CBBD API', writes: 'data/landing/', logs: [1, 4, 6], fail: 'An API error is retried with backoff; after the last try the task fails and the run stops.', code: 'include/cbb/daily/extract.py', list: ['windowed: games · games_media · games_teams · games_players · lines (R-025)', 'per date: plays_date', 'season-wide: rankings · stats_player_season · ratings_adjusted · teams (R-026)']},
   {t: 'verify', what: 'Checks the landed files before anything touches Iceberg: no null or duplicate keys, box scores present when games are.', reads: 'data/landing/', writes: 'XCom: verification summary', logs: [6], fail: 'A failed check stops the run; nothing is staged.', code: 'include/cbb/daily/verify.py'},
   {t: 'wap_stage', what: 'Writes each dataset to its own private branch (audit_…), replacing exactly the dates or season in scope. Repeated keys collapse to the latest copy. main is not touched.', reads: 'data/landing/', writes: 'Iceberg branches', logs: [5, 6], fail: 'A missing table fails with TableMissing: tables are created only by setup_snowflake.py.', code: 'include/cbb/iceberg/wap.py · daily/publish.py'},

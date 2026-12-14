@@ -14,6 +14,14 @@ def daily_dates(run_ds: str, lookback_days: int) -> list[date]:
     return [day - timedelta(days=n) for n in range(lookback_days, -1, -1)]
 
 
+def forward_dates(run_ds: str, forward_days: int) -> list[date]:
+    """The `forward_days` days after `run_ds`, oldest first: upcoming games whose start time, TV and lines still move (R-028)."""
+    if forward_days < 0:
+        raise ValueError("forward_days must be 0 or more")
+    day = parse_ds(run_ds)
+    return [day + timedelta(days=n) for n in range(1, forward_days + 1)]
+
+
 def season_of(day: date) -> int:
     """CBBD's `season` is the year the season ends: games from July on belong to the next year's season."""
     return day.year + 1 if day.month >= 7 else day.year

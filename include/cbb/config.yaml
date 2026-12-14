@@ -28,13 +28,14 @@ timeouts:                              # R-023: every network read is bounded, s
 
 daily:                                 # FR-05
   lookback_days: 3
+  forward_days: 7                      # R-028: games, games/media and lines also cover the next 7 days, so start times, TV and lines stay current
   # windowed endpoints: dataset, endpoint, row cap per call, natural key (OP-26: all calls carry the run tag)
   windowed:
-    - {dataset: games,         endpoint: games,         cap: 3000, key: id}
-    - {dataset: games_media,   endpoint: games/media,   cap: 3000, key: gameId}
+    - {dataset: games,         endpoint: games,         cap: 3000, key: id, forward: true}
+    - {dataset: games_media,   endpoint: games/media,   cap: 3000, key: gameId, forward: true}
     - {dataset: games_teams,   endpoint: games/teams,   cap: 3000, key: [gameId, teamId]}
     - {dataset: games_players, endpoint: games/players, cap: 1000, key: [gameId, teamId]}
-    - {dataset: lines,         endpoint: lines,         cap: 3000, key: gameId}   # R-025: raw betting lines are in scope (betting models are not)
+    - {dataset: lines,         endpoint: lines,         cap: 3000, key: gameId, forward: true}   # R-025: raw betting lines are in scope (betting models are not)
   per_date:                            # plays/date takes a UTC date
     - {dataset: plays_date, endpoint: plays/date, key: id}
   season_wide:                         # refreshed in full each day
