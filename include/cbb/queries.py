@@ -157,8 +157,13 @@ def queued_posts(db: str, ops: str) -> str:
             "where review_status = 'ready_for_review' and series = %s")
 
 
-def reject_post(db: str, ops: str) -> str:
-    return (f"update {ident(db)}.{ident(ops)}.post_queue set review_status = 'rejected' "
+def post_series(db: str, ops: str) -> str:
+    return f"select series, review_status from {ident(db)}.{ident(ops)}.post_queue where post_id = %s"
+
+
+def set_review_status(db: str, ops: str) -> str:
+    """Only a post that is ready_for_review can be reviewed: a second review changes nothing (R-011)."""
+    return (f"update {ident(db)}.{ident(ops)}.post_queue set review_status = %s "
             "where post_id = %s and review_status = 'ready_for_review'")
 
 

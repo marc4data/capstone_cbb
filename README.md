@@ -154,6 +154,25 @@ the deferred MCP decision D5). Decided so far:_
 
 `dbt/models/content/`: `mart_upcoming_games` (next 7 days, `matchup_score`), `mart_weekend_slate` (coming Friday to Sunday in `game_tz`, top 10), `mart_stat_leaders` (season-to-date per-game leaders), `mart_standout_games` (up to 10 player games a week with 20 or more points and a points z-score of 2.5 or more against the player's season average as of that game, after at least 5 earlier games, and team upsets), `mart_ranking_movers` (latest AP and Coaches poll against the one before; `dim_ranking_calendar` holds poll dates, `ranking_week_start` and the days since the previous poll). Every rule threshold is in `include/cbb/config.yaml` under `content:` and reaches dbt as the var `content` (a test keeps the two equal). Content marts read only `mart_validated_games`, `mart_validated_player_games`, `mart_validated_team_games`, dimensions and reference staging; `tests/test_content_lineage.py` reads `dbt/target/manifest.json` (run `dbt parse` first) and fails if one reaches a fact any other way. R-031 default: games against a non-Division I opponent stay on the schedule and in totals but are left out of stat leaders and standouts (`content.include_non_d1: false`).
 
+## The reviewer app (R-011)
+
+Start it from the repo root (window: any terminal in this checkout). It uses port 8601, clear of Airflow 8081, the class Airflow 8080 and dbt docs 8082. Snowflake credentials come from `.env`; the app reads Snowflake as `dag=app`, `task=<page>`.
+
+```
+PYTHONPATH=include .venv-dev/bin/streamlit run app/streamlit_app.py --server.port 8601
+```
+
+| Page | What it shows |
+|---|---|
+| Home | Latest `cbb_daily` run, posts waiting for review, validated and quarantined game counts, links |
+| Pipeline | Load history from `ops.pipeline_run_log`, next run due (UTC and Pacific), the FR-40 `fct_plays` count with its query, CBBD calls this month by day and caller against the 75,000 pool, freshness of every raw table |
+| Live | Placeholder: the live poller is R-008 and is not built, so nothing is shown |
+| Data quality | Total, validated and quarantined games, latest dbt test counts and warnings, every quarantined game with its rule and numbers; filters for season, conference, team, date range |
+| Content calendar | Queued posts, newest first, filters for series, week, status, season, date range, text; each post shows text, length, graphics, footnotes, action-log evidence, and Approve and Reject (a reason is required to reject) |
+| Agent history | `ops.agent_action_log`, newest first, paginated, filters for series, outcome, date range |
+
+Approve and Reject run `cbb.review.review_post`, the same function as `scripts/review_post.py`. A post that is not `ready_for_review` cannot be reviewed again, and a rejection frees the series' weekly slot. Everything else in the app is read-only. Query results are cached for 1 minute (15 for the slow ones); the sidebar has a Refresh button. Screenshots of every page with real data are in `docs/screens/`.
+
 ## The weekly agent and its MCP server (R-010)
 
 `include/cbb/mcp/` is an MCP server over stdio with four tools: `gate_status`, `get_candidates`, `queue_post` and `log_action`.
