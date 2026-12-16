@@ -31,7 +31,7 @@ vars:
     max_poll_age_days: 9
   as_of_date: null               # override for a dated run, e.g. --vars '{as_of_date: 2026-12-14}'; default is today in game_tz
   # DQ-03 accepted values
-  game_statuses: [scheduled, in progress, final, postponed, canceled, cancelled, forfeit]
+  game_statuses: [scheduled, in_progress, final, postponed, canceled, cancelled, forfeit]
   exhibition_game_types: [EXH, EXHIBITION, SCRIMMAGE]
 
 models:

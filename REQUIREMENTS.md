@@ -139,7 +139,7 @@ available at useful cadence, so live work is scores only.
 |---|---|---|---|
 | DQ-01 | `unique` + `not_null` on play, game, player, team keys | Key integrity | Quarantine |
 | DQ-02 | `relationships`: plays and stat lines to games; games to teams, with at least one Division I team per game (the `teams` endpoint lists only Division I; R-007 found 1,152 games with a non-Division I opponent, flagged in `fct_game`) | Key integrity | Quarantine |
-| DQ-03 | `accepted_values`: game status as the API spells it (scheduled, in progress, final, postponed, cancelled, forfeit); period (1, 2, OT, 2OT, 3OT+); game kind (regular, tournament, postseason, exhibition). The API's `TRNMNT` covers early-season events as well as conference tournaments, so a separate "conference tournament" value cannot be derived (R-007 findings 3, 4) | Domain | Quarantine |
+| DQ-03 | `accepted_values`: game status as the API spells it (scheduled, in_progress, final, postponed, cancelled, forfeit); period (1, 2, OT, 2OT, 3OT+); game kind (regular, tournament, postseason, exhibition). The API's `TRNMNT` covers early-season events as well as conference tournaments, so a separate "conference tournament" value cannot be derived (R-007 findings 3, 4) | Domain | Quarantine |
 | DQ-04 | Exhibitions and scrimmages excluded from leaders and standouts | Domain | Filtered, not failed |
 | DQ-05 | Player points sum equals team points, allowing a `TEAM` pseudo-player and a tolerance of 0; log the delta | Basketball rule | **Warn** and log the delta; quarantine only when the delta exceeds the tolerance and no `TEAM` line explains it |
 | DQ-06 | Final scores and minutes within plausible ranges (configurable) | Basketball rule | Quarantine |

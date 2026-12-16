@@ -9,8 +9,8 @@ models:
       - name: status
         description: Lower-cased CBBD status. 'cancelled' is the API's spelling; DQ-03 lists 'canceled', both are accepted.
         data_tests:
-          - accepted_values: {arguments: {values: [scheduled, in progress, final, postponed, canceled, cancelled, forfeit]}}
-      - name: game_kind
+          - accepted_values: {arguments: {values: "{{ var('game_statuses') }}"}}
+      - name: game_kind          
         description: regular, tournament (a regular-season event or conference tournament), postseason, exhibition.
         data_tests:
           - not_null
