@@ -14,7 +14,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "include"))   # mak
 
 from cbb.airflow_common import DAILY_LOADED, RUN_DS, run_tag  # noqa: E402
 from cbb.config import load_config  # noqa: E402
-
+from cbb.alerts import on_task_failure  # noqa: E402
 CFG = load_config()
 DAILY = CFG["daily"]
 
@@ -211,6 +211,7 @@ def record_run(run_ds, plan_summary, extraction, verification, published, dbt_su
         "retry_exponential_backoff": True,
         "max_retry_delay": timedelta(minutes=15),
         "execution_timeout": timedelta(minutes=20),
+        "on_failure_callback": on_task_failure,
     },
     tags=["cbb", "ingestion", "daily"],
 )
