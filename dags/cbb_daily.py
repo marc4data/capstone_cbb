@@ -161,19 +161,23 @@ def dbt_build(run_ds, freshness):
 def dbt_test(run_ds, built):
     """Data tests (failing rows stored in the quarantine schema). Fails on an error-level test or too many quarantined games."""
     import os
+    from airflow.exceptions import AirflowFailException
     from cbb import dbt_run
     from cbb.airflow_common import tagged_connection
     from cbb.snowflake_conn import connect
-    summary = _run_dbt("test", run_ds)
-    dag_id, task_id, run_id = _ctx()
-    with tagged_connection(connect, dag=dag_id, task=task_id, ds=run_ds, run=run_id) as conn:
-        def execute(sql):
-            cur = conn.cursor()
-            cur.execute(sql)
-            return cur.fetchall()
-        summary["quarantine"] = dbt_run.quarantine_summary(execute, os.environ["SNOWFLAKE_DATABASE"],
-                                                           os.environ["DBT_SCHEMA_MARTS"], os.environ["DBT_SCHEMA_QUARANTINE"])
-    dbt_run.check_quarantine_share(summary["quarantine"], CFG["dq"]["max_quarantined_share_pct"])
+    try:
+        summary = _run_dbt("test", run_ds)
+        dag_id, task_id, run_id = _ctx()
+        with tagged_connection(connect, dag=dag_id, task=task_id, ds=run_ds, run=run_id) as conn:
+            def execute(sql):
+                cur = conn.cursor()
+                cur.execute(sql)
+                return cur.fetchall()
+            summary["quarantine"] = dbt_run.quarantine_summary(execute, os.environ["SNOWFLAKE_DATABASE"],
+                                                               os.environ["DBT_SCHEMA_MARTS"], os.environ["DBT_SCHEMA_QUARANTINE"])
+        dbt_run.check_quarantine_share(summary["quarantine"], CFG["dq"]["max_quarantined_share_pct"])
+    except dbt_run.DbtTestsFailed as exc:
+        raise AirflowFailException(str(exc)) from exc
     return {"freshness": built["freshness"], "build": built["build"], "test": summary}
 
 
