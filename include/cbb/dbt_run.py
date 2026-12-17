@@ -28,6 +28,10 @@ class DbtFailed(RuntimeError):
     """A dbt step returned an error. The message carries the summary, not credentials."""
 
 
+class DbtTestsFailed(DbtFailed):
+    """A test found bad rows, or too many games were quarantined. Same data, same result: a retry cannot help."""
+
+
 def dbt_bin() -> str:
     return os.environ.get("DBT_BIN") or str(REPO / ".venv-dev" / "bin" / "dbt")
 
@@ -56,7 +60,7 @@ def summarize(results: list[dict]) -> dict:
         if status == "warn":
             out["warned"].append({"test": name, "rows": r.get("failures")})
         elif status in ("fail", "error", "runtime error"):
-            out["failed"].append({"node": name, "rows": r.get("failures"), "message": (r.get("message") or "")[:200]})
+            out["failed"].append({"node": name, "status": status, "rows": r.get("failures"), "message": (r.get("message") or "")[:200]})
     return out
 
 
@@ -81,7 +85,10 @@ def run_step(step: str, *, dag: str, task: str, ds: str, run: str, project_dir: 
     summary["returncode"] = done.returncode
     if done.returncode != 0:
         tail = (done.stdout or "")[-1500:] + (done.stderr or "")[-500:]
-        raise DbtFailed(f"dbt {step} failed (exit {done.returncode}): failed={summary['failed']}\n{tail}")
+        message = f"dbt {step} failed (exit {done.returncode}): failed={summary['failed']}\n{tail}"
+        if any(f["status"] == "fail" for f in summary["failed"]):
+            raise DbtTestsFailed(message)
+        raise DbtFailed(message)
     return summary
 
 
@@ -100,5 +107,5 @@ def quarantine_summary(execute, database: str, marts: str, quarantine: str) -> d
 def check_quarantine_share(summary: dict, max_pct: float) -> None:
     """A bad load that quarantines a large part of the games must not pass quietly."""
     if summary["share_pct"] > max_pct:
-        raise DbtFailed(f"{summary['quarantined_games']} of {summary['games']} games are quarantined ({summary['share_pct']}%), "
+        raise DbtTestsFailed(f"{summary['quarantined_games']} of {summary['games']} games are quarantined ({summary['share_pct']}%), "
                         f"above the allowed {max_pct}%: {summary['by_rule']}")

@@ -55,7 +55,7 @@ def test_an_erroring_test_fails_the_step(tmp_path):
 
 def test_quarantine_share_over_the_limit_fails_and_under_passes():
     dbt_run.check_quarantine_share({"quarantined_games": 18, "games": 12391, "share_pct": 0.145, "by_rule": {}}, 2.0)
-    with pytest.raises(dbt_run.DbtFailed, match="quarantined"):
+    with pytest.raises(dbt_run.DbtTestsFailed, match="quarantined"):
         dbt_run.check_quarantine_share({"quarantined_games": 500, "games": 12391, "share_pct": 4.04, "by_rule": {"box_score_sum": 500}}, 2.0)
 
 
@@ -90,3 +90,18 @@ def test_every_raw_dataset_is_a_dbt_source_and_daily_ones_have_freshness():
             assert f["warn_after"]["count"] == 30 and f["error_after"]["count"] == 54
         else:
             assert f is None, f"{name} is not loaded daily, so freshness would only ever fail"
+
+
+def test_a_failed_test_is_deterministic(tmp_path):
+    res = [{"unique_id": "test.cbb.dq_domain.abc", "status": "fail", "failures": 3, "message": "Got 3 results"}]
+    run, _ = _fake_runner(tmp_path, res, returncode=1, step="test")
+    with pytest.raises(dbt_run.DbtTestsFailed):
+        dbt_run.run_step("test", dag="d", task="t", ds="2026-12-14", run="r", project_dir=tmp_path, runner=run)
+
+
+def test_an_erroring_model_may_be_transient(tmp_path):
+    res = [{"unique_id": "model.cbb.fct_game", "status": "error", "message": "Warehouse timeout"}]
+    run, _ = _fake_runner(tmp_path, res, returncode=1, step="build")
+    with pytest.raises(dbt_run.DbtFailed) as caught:
+        dbt_run.run_step("build", dag="d", task="t", ds="2026-12-14", run="r", project_dir=tmp_path, runner=run)
+    assert not isinstance(caught.value, dbt_run.DbtTestsFailed)
