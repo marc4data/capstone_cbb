@@ -8,15 +8,29 @@ import urllib.request
 
 log = logging.getLogger(__name__)
 
-APP_DQ_URL = "http://localhost:8601/Data_quality"
+def dbt_failures(exc) -> list[dict]:
+    """The failed dbt nodes behind an exception, following `raise ... from` links. Empty if there are none."""
+    while exc is not None:
+        if getattr(exc, "failed", None):
+            return exc.failed
+        exc = exc.__cause__
+    return []
 
 
-def alert_text(dag_id: str, task_id: str, run_id: str, ds: str, try_number: int, log_url: str, error: str) -> str:
+def error_lines(exc) -> list[str]:
+    text = str(exc) if exc is not None else ""
+    headline = text.splitlines()[0][:300] if text else "no error text"
+    bullets = [f"• `{f['node']}` {f['status']} ({f['rows']} rows): {f['message']}" for f in dbt_failures(exc)[:10]]
+    return [headline, *bullets]
+
+
+
+def alert_text(dag_id: str, task_id: str, run_id: str, ds: str, try_number: int, log_url: str, lines: list[str]) -> str:
+    app = os.environ.get("CBB_APP_URL", "http://localhost:8601").rstrip("/")
     return (f":red_circle: *{dag_id}* failed at `{task_id}` (try {try_number})\n"
             f"ds {ds} · run `{run_id}`\n"
-            f"{error[:300]}\n"
-            f"<{log_url}|Task log> · <{APP_DQ_URL}|Data quality page>")
-
+            + "\n".join(lines) + "\n"
+            f"<{log_url}|Task log> · <{app}/Data_quality|Data quality page>")
 
 def post(text: str, url: str | None = None, timeout_s: int = 10) -> bool:
     url = os.environ.get("ALERT_WEBHOOK_URL", "") if url is None else url
@@ -38,6 +52,7 @@ def on_task_failure(context) -> None:
     try:
         ti = context["ti"]
         ds = context.get("ds") or context["dag_run"].run_after.strftime("%Y-%m-%d")
-        post(alert_text(ti.dag_id, ti.task_id, ti.run_id, ds, ti.try_number, ti.log_url, str(context.get("exception"))))
+        post(alert_text(ti.dag_id, ti.task_id, ti.run_id, ds, ti.try_number, ti.log_url, error_lines(context.get("exception"))))
     except Exception:
         log.exception("failure callback failed")
+

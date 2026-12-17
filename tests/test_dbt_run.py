@@ -105,3 +105,11 @@ def test_an_erroring_model_may_be_transient(tmp_path):
     with pytest.raises(dbt_run.DbtFailed) as caught:
         dbt_run.run_step("build", dag="d", task="t", ds="2026-12-14", run="r", project_dir=tmp_path, runner=run)
     assert not isinstance(caught.value, dbt_run.DbtTestsFailed)
+
+
+def test_a_quarantine_breach_lists_one_item_per_rule():
+    with pytest.raises(dbt_run.DbtTestsFailed) as caught:
+        dbt_run.check_quarantine_share({"quarantined_games": 18, "games": 12392, "share_pct": 0.145,
+                                        "by_rule": {"box_score_sum": 14, "implausible_score": 1}}, 0.0)
+    assert [f["node"] for f in caught.value.failed] == ["box_score_sum", "implausible_score"]
+    assert "{" not in str(caught.value)

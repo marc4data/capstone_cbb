@@ -27,6 +27,10 @@ STEPS = {
 class DbtFailed(RuntimeError):
     """A dbt step returned an error. The message carries the summary, not credentials."""
 
+    def __init__(self, message: str, failed: list[dict] | None = None):
+        super().__init__(message)
+        self.failed = failed or []
+
 
 class DbtTestsFailed(DbtFailed):
     """A test found bad rows, or too many games were quarantined. Same data, same result: a retry cannot help."""
@@ -86,9 +90,10 @@ def run_step(step: str, *, dag: str, task: str, ds: str, run: str, project_dir: 
     if done.returncode != 0:
         tail = (done.stdout or "")[-1500:] + (done.stderr or "")[-500:]
         message = f"dbt {step} failed (exit {done.returncode}): failed={summary['failed']}\n{tail}"
+        message = f"dbt {step} failed (exit {done.returncode}), {len(summary['failed'])} failed node(s)\nfailed={summary['failed']}\n{tail}"
         if any(f["status"] == "fail" for f in summary["failed"]):
-            raise DbtTestsFailed(message)
-        raise DbtFailed(message)
+            raise DbtTestsFailed(message, summary["failed"])
+        raise DbtFailed(message, summary["failed"])
     return summary
 
 
@@ -107,5 +112,7 @@ def quarantine_summary(execute, database: str, marts: str, quarantine: str) -> d
 def check_quarantine_share(summary: dict, max_pct: float) -> None:
     """A bad load that quarantines a large part of the games must not pass quietly."""
     if summary["share_pct"] > max_pct:
-        raise DbtTestsFailed(f"{summary['quarantined_games']} of {summary['games']} games are quarantined ({summary['share_pct']}%), "
-                        f"above the allowed {max_pct}%: {summary['by_rule']}")
+        failed = [{"node": rule, "status": "quarantined", "rows": games, "message": "games held out of the validated marts"}
+                  for rule, games in summary["by_rule"].items()]
+        raise DbtTestsFailed(f"{summary['quarantined_games']} of {summary['games']} games are quarantined "
+                             f"({summary['share_pct']}%), above the allowed {max_pct}%", failed)

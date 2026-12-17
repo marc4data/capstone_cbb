@@ -44,12 +44,25 @@ metadata database, Python environment, secrets and DAGs, so a change or a crash 
 astro dev start --standalone --port 8081 --no-proxy --no-browser     # start (first start builds .venv: a few minutes)
 astro dev ps                                                           # status
 astro dev logs -f                                                      # follow the logs
-astro dev stop                                                         # stop
 ```
+
+**Restart** (to reload `.env`, or after `uv`/requirements changes). `astro dev stop` and `astro dev restart` fail in
+standalone mode here ("failed to execute cmd"), and a restart would drop the `--port 8081` flag. Stop this project's
+processes by path instead, then start again:
+
+```
+pgrep -fl "capstone_cbb/.venv/bin/airflow"                             # this project's processes only (not w3d1)
+pkill -f "capstone_cbb/.venv/bin/airflow"                              # stop them
+rm -f .astro/standalone/airflow.pid                                    # stale pid file blocks the next start
+astro dev start --standalone --port 8081 --no-proxy --no-browser     # start on 8081, reading .env
+```
+
+Shortcut: `tb af-restart` from the toolbox runs the same sequence for the project in the current folder (port from
+`AIRFLOW_PORT` in `.envrc`).
 
 - Needs the Astro CLI (`brew install astro`) and **`uv`** on the PATH. `uv` installs to `~/.local/bin`; if a fresh terminal
   says "uv not found", add that folder to the PATH.
-- `astro dev restart` reloads `.env` after you change it.
+- `.env` is read only when Airflow starts, so a change to it needs the restart above.
 - Never use `--docker`. The one-line `Dockerfile` exists only because Astro reads the Airflow version from it, even in standalone mode.
 - Two virtual environments, on purpose: **`.venv`** is Astro's (Airflow plus `requirements.txt`); **`.venv-dev`** is yours (pytest, dbt, Streamlit).
   Do not install dev tools into `.venv`. Do not delete `.venv` while something is running from it.
