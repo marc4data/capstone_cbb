@@ -22,7 +22,8 @@ a.metric("Next cbb_daily run", f"{due:%a %b %d, %H:%M} UTC", f"{due.astimezone(p
 b.metric("Schedule", CFG["daily"]["schedule_cron"], "UTC, from config.yaml (daily.schedule_cron)")
 
 st.subheader("Load history")
-runs = query("pipeline", f"""select ds, airflow_run_id, recorded_at_utc, summary:plan:dates::string as dates_loaded,
+runs = query("pipeline", f"""select ds, airflow_run_id, recorded_at_utc, status, failed_task, error,
+        summary:plan:dates::string as dates_loaded,
         summary:plan:pool:remaining::int as api_pool_left, summary:verification:failed::int as verify_failed,
         summary:dbt:build:counts::string as dbt_build, summary:dbt:test:counts::string as dbt_test,
         summary:dbt:test:quarantine:quarantined_games::int as quarantined, summary:dbt:test:quarantine:share_pct::float as quarantined_pct

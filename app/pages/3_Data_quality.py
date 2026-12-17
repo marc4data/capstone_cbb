@@ -21,7 +21,7 @@ st.caption("Exhibitions are filtered, not failed (DQ-04), so total minus validat
 
 st.subheader("Latest dbt test results")
 run = query("data_quality", f"select ds, airflow_run_id, summary:dbt:build:counts::string as build, summary:dbt:test:counts::string as tests "
-            f"from {n['ops']}.pipeline_run_log where dag_id = 'cbb_daily' order by recorded_at_utc desc limit 1")
+            f"from {n['ops']}.pipeline_run_log where dag_id = 'cbb_daily' and status = 'success' order by recorded_at_utc desc limit 1")
 if run.empty:
     st.info("No cbb_daily run is recorded yet, so there are no test results.")
 else:

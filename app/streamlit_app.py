@@ -5,7 +5,7 @@ from lib import CFG, names, query, start
 
 start("NCAA men's basketball content pipeline", "home", "Real data from CollegeBasketballData.com, through Iceberg, Snowflake and dbt, to a queue of posts a person reviews.")
 n = names()
-run = query("home", f"select ds, recorded_at_utc from {n['ops']}.pipeline_run_log where dag_id = 'cbb_daily' order by recorded_at_utc desc limit 1")
+run = query("home", f"select ds, recorded_at_utc from {n['ops']}.pipeline_run_log where dag_id = 'cbb_daily' and status = 'success' order by recorded_at_utc desc limit 1")
 queue = query("home", f"select review_status, count(*) n from {n['ops']}.post_queue group by 1")
 games = query("home", f"select (select count(*) from {n['marts']}.mart_validated_games) validated, (select count(distinct game_id) from {n['quar']}.quarantine_games) quarantined")
 ready = int(queue.loc[queue.review_status == "ready_for_review", "n"].sum())

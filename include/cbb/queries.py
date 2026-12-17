@@ -51,7 +51,10 @@ def setup_statements(database: str, ops_schema: str, raw_schema: str) -> list[st
             interval_start_utc timestamp_ntz not null,
             airflow_run_id     varchar       not null,
             summary            variant       not null,
-            recorded_at_utc    timestamp_ntz not null)""",
+            recorded_at_utc    timestamp_ntz not null,
+            status             varchar       not null,
+            failed_task        varchar,
+            error              varchar)""",
         # FR-04: one row per completed backfill unit (a dataset and a season, month or `all`), replaced on a rerun
         f"""create table if not exists {db}.{ops}.iceberg_load_checkpoint (
             dataset         varchar       not null,
@@ -132,7 +135,7 @@ def insert_checkpoint(db: str, ops: str) -> str:
 
 def latest_daily_run(db: str, ops: str) -> str:
     return (f"select ds, airflow_run_id, recorded_at_utc, summary:dbt:test:quarantine:share_pct::float "
-            f"from {ident(db)}.{ident(ops)}.pipeline_run_log where dag_id = 'cbb_daily' order by recorded_at_utc desc limit 1")
+            f"from {ident(db)}.{ident(ops)}.pipeline_run_log where dag_id = 'cbb_daily' and status = 'success' order by recorded_at_utc desc limit 1")
 
 
 def insert_post(db: str, ops: str) -> str:
