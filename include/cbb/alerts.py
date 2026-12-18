@@ -55,7 +55,7 @@ def record_failure(ti, ds: str, exc) -> None:
         svc.run_log.record(ti.dag_id, ds, f"{ds}T00:00:00Z", ti.run_id, summary,
                            status="failed", failed_task=ti.task_id, error=error_lines(exc)[0])
 
-        
+
 def on_task_failure(context) -> None:
     """Airflow on_failure_callback: runs once, after a task's last try fails. Alert first, then the run log."""
     try:

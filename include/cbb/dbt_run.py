@@ -89,7 +89,6 @@ def run_step(step: str, *, dag: str, task: str, ds: str, run: str, project_dir: 
     summary["returncode"] = done.returncode
     if done.returncode != 0:
         tail = (done.stdout or "")[-1500:] + (done.stderr or "")[-500:]
-        message = f"dbt {step} failed (exit {done.returncode}): failed={summary['failed']}\n{tail}"
         message = f"dbt {step} failed (exit {done.returncode}), {len(summary['failed'])} failed node(s)\nfailed={summary['failed']}\n{tail}"
         if any(f["status"] == "fail" for f in summary["failed"]):
             raise DbtTestsFailed(message, summary["failed"])

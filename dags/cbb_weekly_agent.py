@@ -15,6 +15,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "include"))
 
 from cbb.airflow_common import DAILY_LOADED, RUN_DS  # noqa: E402
 from cbb.config import load_config  # noqa: E402
+from cbb.alerts import on_task_failure  # noqa: E402
 
 CFG = load_config()
 AGENT = CFG["agent"]
@@ -70,6 +71,7 @@ def record_run(run_ds, results):
     params={"all_series": Param(False, type="boolean", description="Run all five series, whatever the day.")},
     default_args={
         "owner": "data-engineering",
+        "on_failure_callback": on_task_failure,
         "retries": 2,
         "retry_delay": timedelta(minutes=2),
         "retry_exponential_backoff": True,
