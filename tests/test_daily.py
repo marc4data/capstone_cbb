@@ -425,3 +425,13 @@ def test_refresh_session_backends(monkeypatch):
         refresh("malex_cbb.raw_games")
     assert statements[0].startswith("ALTER SESSION SET QUERY_TAG")               # tagged before anything else (OP-20)
     assert statements[1] == 'alter iceberg table DAY1_GLUE."malex_cbb"."raw_games" refresh'
+
+
+def test_a_failed_row_is_replaced_by_a_later_success(tmp_path):
+    import json
+    from cbb.daily.runlog import FileRunLog
+    log = FileRunLog(tmp_path / "runs.json")
+    log.record("cbb_daily", "2026-12-17", "2026-12-17T00:00:00Z", "r1", {}, status="failed", failed_task="dbt.dbt_test", error="boom")
+    log.record("cbb_daily", "2026-12-17", "2026-12-17T00:00:00Z", "r1", {"games": 5})
+    rows = json.loads((tmp_path / "runs.json").read_text())
+    assert [(r["status"], r["failed_task"]) for r in rows] == [("success", None)]

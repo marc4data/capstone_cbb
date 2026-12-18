@@ -20,12 +20,12 @@ e.metric("Quarantined share", f"{100 * quarantined / total:.2f}%", f"limit {CFG[
 st.caption("Exhibitions are filtered, not failed (DQ-04), so total minus validated is a little more than the quarantined count.")
 
 st.subheader("Latest dbt test results")
-run = query("data_quality", f"select ds, airflow_run_id, summary:dbt:build:counts::string as build, summary:dbt:test:counts::string as tests "
-            f"from {n['ops']}.pipeline_run_log where dag_id = 'cbb_daily' and status = 'success' order by recorded_at_utc desc limit 1")
+run = query("data_quality", f"select ds, airflow_run_id, status, failed_task, summary:dbt:build:counts::string as build, summary:dbt:test:counts::string as tests "
+            f"from {n['ops']}.pipeline_run_log where dag_id = 'cbb_daily' order by recorded_at_utc desc limit 1")
 if run.empty:
     st.info("No cbb_daily run is recorded yet, so there are no test results.")
 else:
-    st.write(f"Run **{run.ds[0]}** (`{run.airflow_run_id[0]}`)")
+    st.write(f"Run **{run.ds[0]}** (`{run.airflow_run_id[0]}`): **{run.status[0]}**" + (f" at `{run.failed_task[0]}`" if run.failed_task[0] else ""))
     a, b = st.columns(2)
     a.write("dbt build counts"); a.code(run.build[0] or "none")
     b.write("dbt test counts"); b.code(run.tests[0] or "none")

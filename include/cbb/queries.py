@@ -116,9 +116,8 @@ def delete_run(db: str, ops: str) -> str:
 
 def insert_run(db: str, ops: str) -> str:
     return (f"insert into {ident(db)}.{ident(ops)}.pipeline_run_log "
-            "(dag_id, ds, interval_start_utc, airflow_run_id, summary, recorded_at_utc) "
-            "select %s, %s, %s, %s, parse_json(%s), %s")
-
+            "(dag_id, ds, interval_start_utc, airflow_run_id, summary, recorded_at_utc, status, failed_task, error) "
+            "select %s, %s, %s, %s, parse_json(%s), %s, %s, %s, %s")
 
 def checkpoint_units(db: str, ops: str) -> str:
     return f"select dataset, unit from {ident(db)}.{ident(ops)}.iceberg_load_checkpoint"
