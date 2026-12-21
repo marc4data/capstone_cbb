@@ -243,7 +243,11 @@ add('af_live', 'cbb_live_scores', 'dags/ (planned)', 'airflow', 'land', 'planned
   {invokes: ['client'], writes: ['sf_live'], logs: [1, 2, 4, 6], reqs: ['R-008', 'FR-10 to FR-14', 'OP-02']});
 add('af_news', 'cbb_news_daily', 'dags/ (planned)', 'airflow', 'land', 'planned', 'Airflow DAG', 'Lands articles, extracts facts on checksum change.', {invokes: ['news_ex'], logs: [2, 4, 6], reqs: ['R-009']});
 add('af_dbt', 'dbt build step', 'cbb_daily (planned)', 'airflow', 'fct', 'planned', 'Airflow task', 'dbt build after publish, source freshness, alert on failure.', {invokes: ['stg', 'fct', 'dq'], logs: [4, 6, 11], reqs: ['R-007', 'OP-10', 'OP-12']});
-add('af_agent', 'cbb_weekly_agent', 'dags/ (planned)', 'airflow', 'act', 'planned', 'Airflow DAG', 'One task per post series, on its day.', {invokes: ['agent'], logs: [2, 4, 6, 12], reqs: ['R-010', 'AG-01']});
+add('af_agent', 'cbb_weekly_agent', 'dags/cbb_weekly_agent.py', 'airflow', 'act', 'built', 'Airflow DAG', 'Sunday: upcoming, standouts, leaders for the game week that ended Saturday (asset cbb_week_loaded).', {invokes: ['agent'], logs: [2, 4, 6, 12], reqs: ['R-010', 'R-052', 'AG-01']});
+add('af_agent_daily', 'cbb_daily_agent', 'dags/cbb_daily_agent.py', 'airflow', 'act', 'built', 'Airflow DAG', 'Every day: digest of yesterday; Fridays: the weekend slate (asset cbb_daily_loaded).', {invokes: ['agent'], logs: [2, 4, 6, 12], reqs: ['R-052', 'R-053', 'AG-01']});
+add('af_agent_movers', 'cbb_movers_agent', 'dags/cbb_movers_agent.py', 'airflow', 'act', 'built', 'Airflow DAG', 'Monday afternoon: ranking movers once the new poll is loaded (asset cbb_rankings_loaded).', {invokes: ['agent'], logs: [2, 4, 6, 12], reqs: ['R-052', 'AG-01']});
+add('af_rankings', 'cbb_rankings_weekly', 'dags/cbb_rankings_weekly.py', 'airflow', 'land', 'built', 'Airflow DAG', 'Monday 1 PM Pacific: wait for the new poll, reload only rankings through WAP, rebuild what reads them.', {invokes: ['client'], writes: ['glue'], logs: [2, 4, 6], reqs: ['R-055', 'OP-10']});
+add('af_saturday', 'cbb_saturday_live', 'dags/cbb_saturday_live.py', 'airflow', 'act', 'built', 'Airflow DAG', 'Saturdays, hourly: one games call into ops.saturday_games, then the Saturday-so-far post.', {invokes: ['client', 'agent'], logs: [2, 4, 6, 12], reqs: ['R-054', 'AG-01']});
 // ---- cli
 add('explore_ep', 'explore_endpoints.py', 'scripts/explore_endpoints.py', 'cli', 'src', 'built', 'script', 'One call per endpoint; samples to explore/samples/.',
   {invokes: ['client'], writes: ['explore_raw'], logs: [1, 9], reqs: ['R-002'], run: 'python scripts/explore_endpoints.py'});
@@ -381,7 +385,7 @@ const PLANNED = [
   {t: 'dbt build (R-007)', what: 'Staging, snapshots, facts, tests; failing games quarantined.', logs: [10, 11], planned: 1},
   {t: 'cbb_live_scores (R-008)', what: 'Scoreboard polled every 2 or 10 minutes depending on live games; budget step-down.', logs: [1, 2], planned: 1},
   {t: 'cbb_news_daily (R-009)', what: 'Articles in, facts extracted on checksum change.', logs: [2], planned: 1},
-  {t: 'cbb_weekly_agent (R-010)', what: 'Starts when cbb_daily succeeds. Five post series from validated marts, one per weekday, every number footnoted.', logs: [12, 13], planned: 1},
+  
   {t: 'reviewer app (R-011)', what: 'Pipeline, Live, Data quality, Content calendar, Agent history.', logs: [1, 2, 10, 12], planned: 1},
 ];
 

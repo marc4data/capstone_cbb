@@ -25,7 +25,8 @@ agent's history. DataExpert.io boot camp capstone; deadline 2027-01-04 11:59 PM 
 
 ```
 dags/                 Airflow DAGs (cbb_backfill, cbb_daily, cbb_live_scores, cbb_news_daily,
-                      cbb_weekly_agent, cbb_iceberg_maintenance)
+                      cbb_weekly_agent, cbb_daily_agent, cbb_movers_agent, cbb_rankings_weekly, cbb_saturday_live,
+                      cbb_iceberg_maintenance)
 include/cbb/          Python package imported by DAGs and scripts
   api/                CBBD client: retries, call logging, budget guard
   iceberg/            PyIceberg writers, WAP (branch, audit, publish), maintenance
@@ -181,7 +182,8 @@ progress line, what it is blocked on, what is already proven, and no handoff cel
 - **`cbb_daily` is unpaused** since 2026-12-14. Every scheduled run spends about 13 CBBD calls. Pause it before any change
   that could break it mid-run, and say so in the report.
 - **A scheduled run's `ds` is the run day** (Airflow 3 cron timetable): the 12:00 UTC run of 2026-12-15 has ds 2026-12-15
-  (R-043; 4 AM Pacific in winter). `cbb_weekly_agent` starts from that run's success, and its run date is the day it starts.
+  (R-043; 4 AM Pacific in winter). `cbb_daily_agent` (digest, Friday slate) starts from that run's success, and its run date is the day it starts. `cbb_weekly_agent`
+  starts only from `cbb_week_loaded`, which the Sunday run alone updates (R-052).
 - **Changing a cron can fire a run at once:** with `catchup=False` Airflow runs the latest slot that already passed. Pause
   the DAG first, and count the CBBD calls.
 

@@ -21,19 +21,26 @@ SAMPLES = 5
 LABEL = "FIXTURE (NFR-03): real rows frozen from the content marts, for tests and dry runs. Not current data."
 
 
-def freeze() -> None:
+def freeze(only: list[str] | None = None) -> None:
+    """Freeze every content mart, or only the named ones (R-052: a new mart is added without re-freezing the others)."""
     tag = {"dag": "manual", "task": "agent_freeze_fixtures", "ds": date.today().isoformat(), "run": "manual"}
     store = data.SnowflakeStore(tag)
     FOLDER.mkdir(parents=True, exist_ok=True)
     now, last = store.now(), store.latest_run()
-    for mart in [*data.SERIES.values(), *data.EXTRA.values()]:
+    marts = [m for m in [*data.SERIES.values(), *data.EXTRA.values()] if m not in data.OPS_TABLES and (not only or m in only)]
+    for mart in marts:
         rows = sorted(store.rows(mart), key=lambda r: r["id"])
         (FOLDER / f"{mart}.json").write_text(
             '{"fixture": "%s", "mart": "%s", "rows": [\n' % (LABEL, mart) + ",\n".join(json.dumps(r) for r in rows) + "\n]}\n")
         print(mart, len(rows))
-    meta = {"fixture": LABEL, "frozen_at_utc": now.isoformat(timespec="seconds"),
-            "latest_run": {**last, "recorded_at_utc": last["recorded_at_utc"].isoformat(timespec="seconds")},
-            "mart_built_at_utc": {m: store.mart_built_at(m).isoformat(timespec="seconds") for m in data.SERIES.values()}}
+    built = {m: store.mart_built_at(m).isoformat(timespec="seconds") for m in marts if m in data.SERIES.values()}
+    if only:                                       # keep the existing freeze time and gate; add the new marts' build times
+        meta = json.loads((FOLDER / "gate.json").read_text())
+        meta["mart_built_at_utc"].update(built)
+    else:
+        meta = {"fixture": LABEL, "frozen_at_utc": now.isoformat(timespec="seconds"),
+                "latest_run": {**last, "recorded_at_utc": last["recorded_at_utc"].isoformat(timespec="seconds")},
+                "mart_built_at_utc": built}
     (FOLDER / "gate.json").write_text(json.dumps(meta, indent=1) + "\n")
 
 
@@ -85,6 +92,6 @@ async def samples(which: list[str]) -> None:
 if __name__ == "__main__":
     load_dotenv(REPO / ".env")
     if sys.argv[1] == "freeze":
-        freeze()
+        freeze(sys.argv[2:])
     else:
-        asyncio.run(samples(sys.argv[2:] or list(data.SERIES)))
+        asyncio.run(samples(sys.argv[2:] or [s for s, m in data.SERIES.items() if m not in data.OPS_TABLES]))

@@ -21,3 +21,14 @@
 {% macro week_start(date_expr) -%}
     dateadd(day, 1 - dayofweekiso({{ date_expr }}), {{ date_expr }})
 {%- endmacro %}
+
+{#- R-052: the Pacific calendar day. Posts that cover "yesterday" or "Saturday" name the day the games were played on the West
+    Coast, where the late games end, so this is the one place that conversion lives (FR-32: stored times stay UTC). -#}
+{% macro to_pacific(utc_ntz) -%}
+    convert_timezone('UTC', 'America/Los_Angeles', {{ utc_ntz }})
+{%- endmacro %}
+
+{#- Today in Pacific time, or var as_of_date. -#}
+{% macro pacific_today() -%}
+    {%- if var('as_of_date', none) -%}'{{ var('as_of_date') }}'::date{%- else -%}{{ to_pacific('sysdate()') }}::date{%- endif -%}
+{%- endmacro %}

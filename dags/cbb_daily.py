@@ -8,11 +8,12 @@ from datetime import timedelta
 from pathlib import Path
 
 import pendulum
+from airflow.exceptions import AirflowSkipException
 from airflow.sdk import Asset, Param, TaskGroup, dag, get_current_context, task
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "include"))   # make include/cbb importable under any runner
 
-from cbb.airflow_common import DAILY_LOADED, RUN_DS, run_tag  # noqa: E402
+from cbb.airflow_common import DAILY_LOADED, RUN_DS, WEEK_LOADED, run_tag  # noqa: E402
 from cbb.config import load_config  # noqa: E402
 from cbb.alerts import on_task_failure  # noqa: E402
 CFG = load_config()
@@ -23,7 +24,9 @@ DOC = """
 
 Runs at 12:00 UTC (`daily.schedule_cron`: 4 AM Pacific in winter, 5 AM in summer), after the night's games. The run of
 12-15 has `ds` 12-15 and, with the 3-day look-back, loads 12-12 to 12-15 plus 7 days forward; last US evening's games
-(12-15 00:00 to 08:00 UTC) are over by then. A successful run starts `cbb_weekly_agent`.
+(12-15 00:00 to 08:00 UTC) are over by then. A successful run updates `cbb_daily_loaded`, which starts `cbb_daily_agent`
+(the daily digest, and the Friday slate). The Sunday run also updates `cbb_week_loaded` (task `week_complete`), which starts
+`cbb_weekly_agent`: Saturday's last tip-off is at most 21:00 Pacific (05:00 UTC Sunday), so that load holds every Saturday final.
 
 Lands the run date (a UTC day) plus a look-back window (default 3 days, to catch stat corrections, FR-05).
 
@@ -37,6 +40,8 @@ Lands the run date (a UTC day) plus a look-back window (default 3 days, to catch
 5. **dbt**: `source freshness`, `dbt build` (staging, snapshots, facts, quarantine, validated mart, unit tests), then
    `dbt test` (the quality gate). A test that errors, or more than `dq.max_quarantined_share_pct` of games quarantined, fails the task.
 6. **record_run**: replaces this date's row in the run log, with the dbt summary. Runs only after dbt succeeds.
+7. **week_complete**: updates `cbb_week_loaded` on the Sunday run only (`agent.week_complete_run_day`); on every other day it
+   skips, so no event is emitted and the weekly series do not start.
 
 Every task is safe to rerun for the same `ds`: landing and the run log replace, never append. Every API call
 carries a tag with the DAG, task, date and run, so a run can be joined across the call log and the run log.
@@ -191,6 +196,16 @@ def record_run(run_ds, plan_summary, extraction, verification, published, dbt_su
         return svc.run_log.record(dag_id, run_ds, f"{run_ds}T00:00:00Z", run_id, summary)
 
 
+@task(outlets=[Asset(WEEK_LOADED)])
+def week_complete(run_ds, recorded):
+    """The one place that decides whether this load closes a game week. A skipped task emits no asset event."""
+    from cbb import rules
+    if not rules.week_complete(run_ds, CFG):
+        raise AirflowSkipException(f"{run_ds} is a {rules.weekday(run_ds)}: the game week is complete on the "
+                                   f"{CFG['agent']['week_complete_run_day']} run")
+    return {"ds": run_ds, "week_complete": True}
+
+
 @dag(
     dag_id="cbb_daily",
     description="Land yesterday's CBBD data plus a look-back window, audit it and record the run.",
@@ -237,7 +252,8 @@ def cbb_daily():
         fresh = dbt_freshness(RUN_DS, published)
         built = dbt_build(RUN_DS, fresh)
         tested = dbt_test(RUN_DS, built)
-    record_run(RUN_DS, planned, results, verified, published, tested)
+    recorded = record_run(RUN_DS, planned, results, verified, published, tested)
+    week_complete(RUN_DS, recorded)
 
 
 cbb_daily()

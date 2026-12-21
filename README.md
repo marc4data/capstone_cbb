@@ -189,11 +189,35 @@ Approve and Reject run `cbb.review.review_post`, the same function as `scripts/r
 ## The weekly agent and its MCP server (R-010)
 
 `include/cbb/mcp/` is an MCP server over stdio with four tools: `gate_status`, `get_candidates`, `queue_post` and `log_action`.
-It reads the five content marts and `ops.pipeline_run_log`, takes no SQL or table name, and writes only `ops.post_queue`
-and `ops.agent_action_log`. `include/cbb/agent/` is the agent that uses it; `dags/cbb_weekly_agent.py` runs it, **paused**,
-because every run spends the class Claude credential. Nothing is posted to any platform. It starts when a `cbb_daily` run
-succeeds (the `cbb_daily_loaded` asset), and each series runs on one UTC weekday: upcoming Monday, movers Tuesday,
-standouts Wednesday, leaders Thursday, weekend slate Saturday.
+It reads the content marts (and, for the hourly Saturday post, `ops.saturday_games`) and `ops.pipeline_run_log`, takes no SQL or
+table name, and writes only `ops.post_queue` and `ops.agent_action_log`. `include/cbb/agent/` is the agent that uses it. Every agent
+DAG is **paused** until unpaused, because every run spends the class Claude credential. Nothing is posted to any platform.
+
+### The basketball week (R-052 to R-055)
+
+Games run in a weekly cycle that ends on Saturday (more than twice the games of any other day), so the posts follow it. Days are
+Pacific; the UTC time is the DAG's own schedule. Each series is configured under `agent.series` in `include/cbb/config.yaml`
+(`trigger`, `day`, `period`); the old `series_days_utc` is gone.
+
+| Series | When | Started by | DAG | Covers |
+|---|---|---|---|---|
+| `upcoming`, `standouts`, `leaders` | Sunday, after the 4 AM load (12:00 UTC) | asset `cbb_week_loaded` | `cbb_weekly_agent` | the game week that ended with Saturday |
+| `slate` | Friday, after the 4 AM load | asset `cbb_daily_loaded` | `cbb_daily_agent` (skips other days) | Friday to Sunday ahead |
+| `digest` | every day, after the 4 AM load | asset `cbb_daily_loaded` | `cbb_daily_agent` | yesterday (Pacific) |
+| `movers` | Monday afternoon, after the new poll is loaded | asset `cbb_rankings_loaded` | `cbb_movers_agent` | the new AP and Coaches polls |
+| `saturday_live` | hourly on Saturdays, 7 AM to 11 PM (`0 7-23 * * 6`, `America/Los_Angeles`) | its own schedule, never an asset | `cbb_saturday_live` | Saturday so far |
+
+Supporting DAGs: `cbb_rankings_weekly` (Mondays `0 13 * * 1` Pacific: waits for the new poll, reloads only `rankings` through
+write-audit-publish, rebuilds `stg_cbbd__rankings+`, updates `cbb_rankings_loaded` only if a new poll week arrived; no poll by
+6 PM, a holiday week, ends quietly) and the new task `week_complete` in `cbb_daily`, which updates `cbb_week_loaded` only on the
+Sunday run. That run holds every Saturday final: the latest Saturday tip-off this season is 21:00 Pacific (05:00 UTC Sunday).
+A Clear of a weekday `cbb_daily` run skips `week_complete` and so starts nothing weekly. The hourly Saturday DAG takes one CBBD
+`games` call per run into `ops.saturday_games` (no Iceberg, no dbt), gates on that snapshot's age, and never updates
+`cbb_daily_loaded` or `cbb_week_loaded`.
+
+One post per series, platform and **period covered** (`include/cbb/rules.py`): the weekly series by the Saturday the game week ends
+with, `slate` by its Friday, `digest` by its date, `movers` by the poll week, `saturday_live` by date and hour. A rejected post frees
+its slot (AG-05). For a post made by hand for an earlier period: `python -m cbb.agent.run --series upcoming --period 2026-12-19`.
 
 Run from the repo root, with `.venv-dev`:
 

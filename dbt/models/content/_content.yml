@@ -25,6 +25,20 @@ models:
           - relationships: {arguments: {to: ref('mart_validated_games'), field: game_id}}
       - name: slate_rank
         data_tests: [unique, not_null]
+  - name: mart_daily_digest
+    description: "Grain: one row per validated final game of the last content.digest.days Pacific days (game_date_pt; a TBD start keeps its listed date), exhibitions and, by default, non-D1 games excluded. matchup_score is the upcoming mart's score computed after the game (the line it had, the last polls published on or before its date). is_upset: the consensus underdog won, favoured by at least content.upset.min_spread. day_rank 1 is the day's best game. top_scorer from validated box scores."
+    columns:
+      - name: game_id
+        data_tests:
+          - unique
+          - not_null
+          - relationships: {arguments: {to: ref('mart_validated_games'), field: game_id}}
+      - name: game_date_pt
+        data_tests: [not_null]
+      - name: matchup_score
+        data_tests: [not_null]
+      - name: is_upset
+        data_tests: [not_null]
   - name: mart_stat_leaders
     description: "Grain: one row per category (points, rebounds, assists, threes made per game; true shooting) and player, current season to date. Tied values share a leader_rank."
     data_tests:

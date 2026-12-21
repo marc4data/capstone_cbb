@@ -21,6 +21,10 @@ STEPS = {
     "freshness": ["source", "freshness"],
     "build": ["build", "--exclude-resource-type", "test"],
     "test": ["test", "--exclude-resource-type", "unit_test"],
+    # R-055: the Monday rankings reload rebuilds and tests only what reads the rankings (the poll calendar, movers, and the
+    # ranks the upcoming, slate and digest marts show)
+    "rankings_build": ["build", "--exclude-resource-type", "test", "--select", "stg_cbbd__rankings+"],
+    "rankings_test": ["test", "--exclude-resource-type", "unit_test", "--select", "stg_cbbd__rankings+"],
 }
 
 

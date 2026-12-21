@@ -43,3 +43,19 @@ def tagged_connection(connect, *, dag: str, task: str, ds: str, run: str):
     with connect() as conn:
         conn.cursor().execute(f"ALTER SESSION SET QUERY_TAG = '{run_tag(dag, task, ds, run)}'")
         yield conn
+
+# R-052: cbb_daily updates this asset only on the run that holds Saturday's last final (the Sunday 12:00 UTC run); the weekly
+# series start from it. cbb_rankings_weekly updates the second one only when a new poll week arrived; movers starts from it.
+WEEK_LOADED = "cbb_week_loaded"
+RANKINGS_LOADED = "cbb_rankings_loaded"
+
+
+HOURLY_DAGS = {"cbb_saturday_live"}      # R-054: one run-log row per hour, not per day
+
+
+def interval_key(dag_id: str, ds: str, run_after=None) -> str:
+    """The run log's interval key for a run: the day for a daily DAG, the hour for an hourly one. record_run and the failure callback
+    must agree on it, so a failed row is replaced by the later success of the same run (R-047)."""
+    if dag_id in HOURLY_DAGS and run_after is not None:
+        return run_after.strftime("%Y-%m-%dT%H:00:00Z")
+    return f"{ds}T00:00:00Z"

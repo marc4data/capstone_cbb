@@ -70,6 +70,8 @@ content:                              # R-030: the rules that pick what is worth
     top_n: 10                          # R-044: the best of the best, shown in the post's table
   slate:
     games_per_day: 20                  # R-044: per game day, Friday to Sunday (game_tz) of the coming weekend, best by matchup_score
+  digest:
+    days: 7                            # R-053: finals of the last 7 Pacific days are kept; the post covers one of them (yesterday)
   movers:
     big_move_min_places: 4             # R-044: a move of at least this many places (or entering/leaving the poll) is shown with its results
   matchup_score:                       # 100 * (w_strength * strength + w_closeness * closeness + w_ranked * ranked), each part 0 to 1
@@ -94,14 +96,32 @@ agent:                                 # AG-01 to AG-08: the weekly agent
   max_tokens: 8000
   timeout_s: 600                       # one series, subprocess timeout in the DAG
   gate:                                # AG-03: when a series is blocked. The quarantine limit is dq.max_quarantined_share_pct
-    max_run_age_hours: 30              # the latest cbb_daily run log row must be newer than this
+    max_run_age_hours: 30              # the latest cbb_daily run log row must be newer than this (not checked for saturday_live)
     max_mart_age_hours: 30             # the series' mart must have been rebuilt within this
-  series_days_utc:                     # R-043: the agent starts when cbb_daily succeeds; each series runs on this UTC weekday
-    upcoming: monday
-    movers: tuesday                    # the Monday AP poll is not in Monday's 12:00 UTC load
-    standouts: wednesday
-    leaders: thursday
-    slate: saturday                    # Saturday's lines arrive about a day before tip-off (R-042)
+  # R-052: each series is started by one trigger and covers one period. `trigger` is the asset (or schedule) that starts it,
+  # `day` (where given) the Pacific weekday it runs on. The days that used to be UTC weekdays (series_days_utc) are gone.
+  series:
+    upcoming:      {trigger: cbb_week_loaded, period: game_week}       # Sunday after the 4 AM load that holds Saturday's last final
+    standouts:     {trigger: cbb_week_loaded, period: game_week}
+    leaders:       {trigger: cbb_week_loaded, period: game_week}
+    slate:         {trigger: cbb_daily_loaded, day: friday, period: friday}   # Friday to Sunday ahead; Saturday's lines arrive about a day before tip-off (R-042)
+    digest:        {trigger: cbb_daily_loaded, period: date}                  # every day: yesterday, Pacific
+    movers:        {trigger: cbb_rankings_loaded, period: poll_week}          # Monday afternoon, after the new poll is loaded
+    saturday_live: {trigger: schedule, period: hour}                           # hourly on Saturdays, never an asset
+  week_complete_run_day: sunday        # R-052: the cbb_daily run of this UTC weekday (12:00 UTC) holds Saturday's last final and emits cbb_week_loaded
+  saturday_live:                       # R-054: the light-data hourly post
+    cron: "0 7-23 * * 6"               # Pacific (timezone below): 7 AM, the hour before the first tip, to 11 PM, the hour after the last expected final
+    timezone: America/Los_Angeles
+    max_snapshot_age_min: 90           # the gate: the newest snapshot must be younger than this
+    close_margin: 5                    # an unfinished game within this many points is "close"
+    candidates_limit: 12
+
+rankings:                              # R-055: the Monday reload of the polls
+  cron: "0 13 * * 1"                   # Pacific (timezone below): first look at 1 PM Monday
+  timezone: America/Los_Angeles
+  poke_interval_min: 30                # then look again every 30 minutes
+  timeout_h: 5                         # until 6 PM; no new poll by then (a holiday week) ends the run quietly, without the asset
+  caller: daily                        # the budget tier: a handful of calls, not live polling
 
 live:                                  # FR-10, FR-11 (decision D4: confirm at phase 4)
   high_threshold: 10

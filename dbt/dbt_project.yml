@@ -26,6 +26,7 @@ vars:
     upcoming: {days: 7, top_n: 10}
     slate: {games_per_day: 20}
     movers: {big_move_min_places: 4}
+    digest: {days: 7}
     matchup_score: {w_strength: 0.5, w_closeness: 0.3, w_ranked: 0.2, spread_cap: 15}
     polls: [AP Top 25, Coaches Poll]
     max_poll_age_days: 9

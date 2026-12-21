@@ -47,12 +47,13 @@ def post(text: str, url: str | None = None, timeout_s: int = 10) -> bool:
         return False
 
 
-def record_failure(ti, ds: str, exc) -> None:
+def record_failure(ti, ds: str, exc, run_after=None) -> None:
     """Write a failed row under record_run's key, so a later successful rerun of the same date replaces it."""
     from cbb import runtime
+    from cbb.airflow_common import interval_key
     summary = {"failed_task": ti.task_id, "try_number": ti.try_number, "dbt": {"test": {"failed": dbt_failures(exc)}}}
     with runtime.services(dag=ti.dag_id, task=ti.task_id, ds=ds, run=ti.run_id) as svc:
-        svc.run_log.record(ti.dag_id, ds, f"{ds}T00:00:00Z", ti.run_id, summary,
+        svc.run_log.record(ti.dag_id, ds, interval_key(ti.dag_id, ds, run_after), ti.run_id, summary,
                            status="failed", failed_task=ti.task_id, error=error_lines(exc)[0])
 
 
@@ -70,6 +71,6 @@ def on_task_failure(context) -> None:
     except Exception:
         log.exception("failure alert failed")
     try:
-        record_failure(ti, ds, exc)
+        record_failure(ti, ds, exc, context["dag_run"].run_after)
     except Exception:
         log.exception("failure row was not written")

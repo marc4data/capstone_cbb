@@ -7,7 +7,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-from cbb import render
+from cbb import render, rules
 from cbb.mcp import data
 from cbb.mcp.validator import validate_post
 
@@ -22,16 +22,33 @@ def _utc(text: str) -> datetime:
 
 
 class Tools:
-    def __init__(self, store, cfg: dict, run_id: str, max_quarantine_pct: float | None = None, image_dir: Path | None = None):
-        """`max_quarantine_pct` can only tighten the configured limit: it is how the gate is demonstrated (section 6)."""
-        self.store, self.cfg, self.run_id = store, cfg, run_id
+    def __init__(self, store, cfg: dict, run_id: str, max_quarantine_pct: float | None = None, image_dir: Path | None = None,
+                 period: str = ""):
+        """`max_quarantine_pct` can only tighten the configured limit: it is how the gate is demonstrated (section 6).
+        `period` overrides the period a post covers (R-052), for a post made by hand for an earlier game week or day."""
+        self.store, self.cfg, self.run_id, self.period = store, cfg, run_id, period
         # where a queued post's graphics are written; a dry run writes them only when a folder is given
         self.image_dir = image_dir or (None if store.dry_run else REPO / "data" / "posts")
         limit = cfg["dq"]["max_quarantined_share_pct"]
         self.max_quarantine_pct = limit if max_quarantine_pct is None else min(limit, max_quarantine_pct)
 
+    def _snapshot_gate(self, series: str, mart: str, now: datetime) -> dict:
+        """R-054: the hourly Saturday post is gated on the age of its own snapshot, not on the daily run."""
+        limit = self.cfg["agent"]["saturday_live"]["max_snapshot_age_min"]
+        at = self.store.latest_snapshot_at()
+        age = None if at is None else round((now - at).total_seconds() / 60, 1)
+        out = {"series": series, "mart": mart, "status": "ok", "rule": None, "detail": None,
+               "snapshot_age_min": age, "max_snapshot_age_min": limit}
+        if age is None:
+            out.update(status="blocked", rule="snapshot_missing", detail="no Saturday snapshot is recorded")
+        elif age > limit:
+            out.update(status="blocked", rule="snapshot_stale", detail=f"the newest snapshot is {age} min old, limit {limit}")
+        return out
+
     def gate_status(self, series: str) -> dict:
         mart, gate, now = data.mart_for(series), self.cfg["agent"]["gate"], self.store.now()
+        if series == "saturday_live":
+            return self._snapshot_gate(series, mart, now)
         run, built = self.store.latest_run(), self.store.mart_built_at(mart)
         age = lambda t: round((now - t).total_seconds() / 3600, 1)
         out = {"series": series, "mart": mart, "status": "ok", "rule": None, "detail": None,
@@ -58,24 +75,32 @@ class Tools:
         mart = data.EXTRA.get(series)
         return self.store.rows(mart) if mart else []
 
+    def period_for(self, series: str, rows: list[dict] | None = None, when: datetime | None = None) -> str:
+        """The period the series' post covers: one post per series and platform per period (R-052)."""
+        return rules.period_key(series, self.cfg, when or self.store.now(), rows, self.period)
+
     def get_candidates(self, series: str, limit: int = 10) -> dict:
         mart = data.mart_for(series)
         limit = max(1, min(int(limit), 25))
         now = self.store.now()
-        found = data.candidates(mart, self.store.rows(mart), limit, now)
+        all_rows = self.store.rows(mart)
+        found = data.candidates(mart, all_rows, limit, now, self.period_for(series, all_rows))
         if series == "movers":                       # the results behind each move, each citable by its own id
             results = self._extra(series)
             found = [{**c, "results": [{k: v for k, v in r.items() if k not in ("mover_id", "poll_date", "team_id")}
                                        for r in results if r["mover_id"] == c["id"]]} for c in found]
-        year, week, _ = now.isocalendar()
-        used = self.store.featured_game_ids(year, week)
-        found = [{**c, "used_this_week": True} if c.get("game_id") in used else c for c in found]
-        return {"series": series, "mart": mart, "candidates": found}
+        if series not in ("digest", "saturday_live"):              # these two cover one day or hour, not the week's other posts
+            year, week, _ = now.isocalendar()
+            used = self.store.featured_game_ids(year, week)
+            found = [{**c, "used_this_week": True} if c.get("game_id") in used else c for c in found]
+        return {"series": series, "mart": mart, "period": self.period_for(series, all_rows), "candidates": found}
 
     def draw(self, series: str, cited: list[str]) -> list:
         """The series' graphics, from mart rows only (AG-09)."""
         as_of = self.store.now().replace(tzinfo=timezone.utc).astimezone(ZoneInfo(self.cfg["time"]["game_tz"])).date()
-        return render.render(series, self.store.rows(data.mart_for(series)), self._extra(series), cited, as_of, self.cfg)
+        rows = self.store.rows(data.mart_for(series))
+        extra = [{"period": self.period_for(series, rows)}] if series in ("digest", "saturday_live") else self._extra(series)
+        return render.render(series, rows, extra, cited, as_of, self.cfg)
 
     def _paths(self, stem: str, images: list) -> list[dict]:
         if self.image_dir is None:
@@ -99,8 +124,8 @@ class Tools:
         if reasons:
             return {"status": "rejected", "reasons": reasons}
         when = _utc(scheduled_for_utc)
-        year, week, _ = when.isocalendar()
-        content_hash = hashlib.sha256(f"{series}|{platform}|{year}-W{week:02d}".encode()).hexdigest()
+        period = self.period_for(series, self.store.rows(mart), when)      # R-052: the period covered, not the ISO week of posting
+        content_hash = hashlib.sha256(f"{series}|{platform}|{period}".encode()).hexdigest()
         sources = [{"id": f["id"], "game_id": rows[f["id"]].get("game_id"), "player_id": rows[f["id"]].get("athlete_id"),
                     "stat": f["stat"], "value": rows[f["id"]][f["stat"]]} for f in footnotes]
         post_id = str(uuid.uuid4())
@@ -111,12 +136,12 @@ class Tools:
                 "content_hash": content_hash, "source_rows": sources}
         if not self.store.insert_post(post):
             return {"status": "duplicate", "post_id": None, "content_hash": content_hash,
-                    "reasons": [f"{series} already has a {platform} post for ISO week {year}-W{week:02d}"]}
+                    "reasons": [f"{series} already has a {platform} post for {period}"]}
         if files:
             self.image_dir.mkdir(parents=True, exist_ok=True)
             for f, img in zip(files, images):
                 (REPO / f["path"]).write_bytes(img.png)
-        return {"images": files, "status": "queued", "post_id": post["post_id"], "content_hash": content_hash, "post_len": len(text),
+        return {"images": files, "status": "queued", "post_id": post["post_id"], "content_hash": content_hash, "period": period, "post_len": len(text),
                 "review_status": post["review_status"], "dry_run": self.store.dry_run}
 
     def log_action(self, series: str, outcome: str, action: str, decision: dict, evidence: dict, model: str = "",

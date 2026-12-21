@@ -22,5 +22,7 @@ for dag_id, dag in bag.dags.items():
         "doc_md": bool(dag.doc_md), "start_date_utc": bool(dag.start_date and dag.start_date.utcoffset() is not None and dag.start_date.utcoffset().total_seconds() == 0),
         "task_count": len(dag.tasks), "schedule": dag.timetable.summary,
         "schedule_assets": [a.name for _, a in dag.timetable.asset_condition.iter_assets()] if hasattr(dag.timetable, "asset_condition") else [],
-        "outlets": sorted(o.name for t in dag.tasks for o in t.outlets)}
+        "outlets": sorted(o.name for t in dag.tasks for o in t.outlets),
+        "task_outlets": {t.task_id: sorted(o.name for o in t.outlets) for t in dag.tasks if t.outlets},
+        "upstream": {t.task_id: sorted(t.upstream_task_ids) for t in dag.tasks if t.task_id in ("week_complete", "rankings_loaded")}}
 print("PROBE_JSON=" + json.dumps(out))

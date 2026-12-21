@@ -81,6 +81,19 @@ def setup_statements(database: str, ops_schema: str, raw_schema: str) -> list[st
             images            variant)""",
         # R-044: the post's graphics, [{path, sha256}], for a queue created before the column existed
         f"alter table {db}.{ops}.post_queue add column if not exists images variant",
+        # R-054: one row per game per hourly snapshot on Saturdays, from the CBBD games endpoint (light data: no Iceberg, no dbt)
+        f"""create table if not exists {db}.{ops}.saturday_games (
+            snapshot_at_utc timestamp_ntz not null,
+            run_id          varchar       not null,
+            game_date_pt    date          not null,
+            game_id         number        not null,
+            status          varchar       not null,
+            start_utc       timestamp_ntz,
+            home_team       varchar,
+            away_team       varchar,
+            home_points     number,
+            away_points     number,
+            periods         number)""",
         # AG-06: one row per agent run, skipped ones included
         f"""create table if not exists {db}.{ops}.agent_action_log (
             run_id         varchar       not null,
@@ -95,6 +108,32 @@ def setup_statements(database: str, ops_schema: str, raw_schema: str) -> list[st
             tokens_in      number,
             tokens_out     number)""",
     ]
+
+
+def insert_saturday_game(db: str, ops: str) -> str:
+    cols = ("snapshot_at_utc", "run_id", "game_date_pt", "game_id", "status", "start_utc", "home_team", "away_team",
+            "home_points", "away_points", "periods")
+    return f"insert into {ident(db)}.{ident(ops)}.saturday_games ({', '.join(cols)}) values ({', '.join(['%s'] * len(cols))})"
+
+
+def delete_saturday_snapshot(db: str, ops: str) -> str:
+    """A rerun of the same hour replaces its own snapshot: parameters run_id."""
+    return f"delete from {ident(db)}.{ident(ops)}.saturday_games where run_id = %s"
+
+
+def latest_snapshot(db: str, ops: str) -> str:
+    return f"select max(snapshot_at_utc) from {ident(db)}.{ident(ops)}.saturday_games"
+
+
+def saturday_latest(db: str, ops: str) -> str:
+    """The newest snapshot of one Pacific date, each game with its status in the snapshot before (parameters: the date, twice)."""
+    t = f"{ident(db)}.{ident(ops)}.saturday_games"
+    return f"""with s as (
+        select game_id, status, start_utc, home_team, away_team, home_points, away_points, periods, snapshot_at_utc,
+               lag(status) over (partition by game_id order by snapshot_at_utc) as prev_status
+        from {t} where game_date_pt = %s)
+      select s.*, count(*) over () as games_today, sum(iff(status = 'final', 1, 0)) over () as finals_so_far
+      from s where snapshot_at_utc = (select max(snapshot_at_utc) from {t} where game_date_pt = %s)"""
 
 
 def insert_api_call(db: str, ops: str) -> str:

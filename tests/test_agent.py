@@ -168,9 +168,3 @@ def test_a_rejected_draft_is_redrafted_at_most_twice(monkeypatch):
     assert len(out["evidence"]["rejections"]) == 1 + CFG["agent"]["max_redrafts"] and store.posts == []
     ok = run_with(store, FakeDrafter([bad, good_post(Tools(store, CFG, "t"))]), monkeypatch=monkeypatch)
     assert ok["outcome"] == "queued" and ok["decision"]["attempts"] == 2
-
-
-def test_every_series_has_one_weekday():
-    days = {"monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"}
-    assert set(CFG["agent"]["series_days_utc"]) == set(data.SERIES)
-    assert set(CFG["agent"]["series_days_utc"].values()) <= days

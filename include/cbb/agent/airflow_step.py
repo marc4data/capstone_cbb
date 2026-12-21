@@ -13,9 +13,11 @@ def agent_python() -> str:
     return os.environ.get("AGENT_PYTHON") or str(REPO / ".venv-dev" / "bin" / "python")
 
 
-def run(series: str, *, dag: str, task: str, ds: str, run: str, timeout_s: int = 600, runner=subprocess.run) -> dict:
+def run(series: str, *, dag: str, task: str, ds: str, run: str, timeout_s: int = 600, runner=subprocess.run, scheduled_for: str = "") -> dict:
     """Return a small summary of the agent run. A failed process or an `error` outcome fails the task."""
     cmd = [agent_python(), "-m", "cbb.agent.run", "--series", series, "--dag", dag, "--task", task, "--ds", ds, "--run", run]
+    if scheduled_for:
+        cmd += ["--scheduled-for", scheduled_for]
     env = {**os.environ, "PYTHONPATH": str(REPO / "include"), "PYTHONDONTWRITEBYTECODE": "1"}
     done = runner(cmd, env=env, cwd=str(REPO), capture_output=True, text=True, timeout=timeout_s)
     if done.returncode != 0:

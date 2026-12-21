@@ -93,6 +93,8 @@ async def main_async(args) -> dict:
     env = {"CBB_DAG": args.dag, "CBB_TASK": args.task or f"agent_{args.series}", "CBB_DS": args.ds, "CBB_RUN": run_id}
     if args.fixtures:
         env["CBB_AGENT_FIXTURES"] = str(Path(args.fixtures).resolve())
+    if args.period:
+        env["CBB_PERIOD"] = args.period
     if args.max_quarantine_pct is not None:
         env["CBB_AGENT_MAX_QUARANTINE_PCT"] = str(args.max_quarantine_pct)
     scheduled = args.scheduled_for or datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
@@ -128,6 +130,8 @@ def main(argv=None) -> None:
     ap.add_argument("--ds", default=date.today().isoformat())
     ap.add_argument("--run", default="")
     ap.add_argument("--scheduled-for", default="")
+    ap.add_argument("--period", default="", help="the period the post covers, for a post made by hand: an ISO date (the Saturday a game "
+                                                  "week ends with, the Friday, the day, a day in the poll week) or DATE-HH for saturday_live")
     ap.add_argument("--fixtures", help="dry run on this fixture folder: nothing is written")
     ap.add_argument("--max-quarantine-pct", type=float, help="tighten the gate, to demonstrate a blocked series")
     args = ap.parse_args(argv)

@@ -20,7 +20,7 @@ from cbb.mcp.service import Tools
 load_dotenv(Path(__file__).resolve().parents[3] / ".env")       # for clients that start the server with a bare environment
 
 server = MCPServer("cbb-agent-tools", instructions=(
-    "NCAA men's basketball content tools. Series: upcoming, slate, leaders, standouts, movers. Read candidates with "
+    "NCAA men's basketball content tools. Series: upcoming, slate, leaders, standouts, movers, digest, saturday_live. Read candidates with "
     "get_candidates; a post is queued for human review only, and every number in it needs a footnote."))
 _tools: Tools | None = None
 
@@ -35,7 +35,8 @@ def tools() -> Tools:
         store = data.FixtureStore(fixtures) if fixtures else data.SnowflakeStore(tag)
         override = os.environ.get("CBB_AGENT_MAX_QUARANTINE_PCT")
         images = os.environ.get("CBB_AGENT_IMAGE_DIR")
-        _tools = Tools(store, load_config(), run, float(override) if override else None, Path(images) if images else None)
+        _tools = Tools(store, load_config(), run, float(override) if override else None, Path(images) if images else None,
+                       os.environ.get("CBB_PERIOD", ""))
     return _tools
 
 

@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from cbb.airflow_common import DAILY_LOADED
+from cbb.airflow_common import DAILY_LOADED, RANKINGS_LOADED, WEEK_LOADED
 from cbb.config import load_config
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -30,7 +30,7 @@ def probe(tmp_path_factory):
 
 def test_every_dag_imports_without_errors(probe):
     assert probe["import_errors"] == {}
-    assert {"cbb_daily", "cbb_weekly_agent"} <= set(probe["dags"])
+    assert {"cbb_daily", "cbb_weekly_agent", "cbb_daily_agent", "cbb_movers_agent", "cbb_rankings_weekly", "cbb_saturday_live"} <= set(probe["dags"])
 
 
 def test_every_dag_carries_the_reference_defaults(probe):
@@ -49,6 +49,27 @@ def test_cbb_daily_runs_on_the_configured_cron(probe):
     assert probe["dags"]["cbb_daily"]["schedule"] == load_config()["daily"]["schedule_cron"]
 
 
-def test_the_agent_starts_from_the_asset_a_successful_daily_run_updates(probe):
-    assert probe["dags"]["cbb_weekly_agent"]["schedule_assets"] == [DAILY_LOADED]
-    assert probe["dags"]["cbb_daily"]["outlets"] == [DAILY_LOADED]
+def test_each_agent_starts_from_the_asset_of_its_trigger(probe):
+    dags = probe["dags"]
+    assert dags["cbb_weekly_agent"]["schedule_assets"] == [WEEK_LOADED]
+    assert dags["cbb_daily_agent"]["schedule_assets"] == [DAILY_LOADED]
+    assert dags["cbb_movers_agent"]["schedule_assets"] == [RANKINGS_LOADED]
+
+
+def test_the_assets_are_updated_only_where_the_prompt_says(probe):
+    """GUARDS (R-052): the week asset only by the week_complete task of cbb_daily (which skips on other days); the rankings asset
+    only by the last task of the Monday DAG; the hourly Saturday DAG updates no asset and is scheduled on none."""
+    dags = probe["dags"]
+    assert sorted(dags["cbb_daily"]["outlets"]) == sorted([DAILY_LOADED, WEEK_LOADED])
+    assert dags["cbb_daily"]["task_outlets"] == {"record_run": [DAILY_LOADED], "week_complete": [WEEK_LOADED]}
+    assert dags["cbb_daily"]["upstream"]["week_complete"] == ["record_run"]
+    assert dags["cbb_rankings_weekly"]["task_outlets"] == {"rankings_loaded": [RANKINGS_LOADED]}
+    assert dags["cbb_rankings_weekly"]["upstream"]["rankings_loaded"] == ["dbt_test", "wait_for_poll"]
+    for dag_id in ("cbb_saturday_live", "cbb_weekly_agent", "cbb_daily_agent", "cbb_movers_agent"):
+        assert dags[dag_id]["outlets"] == [], dag_id
+    assert dags["cbb_saturday_live"]["schedule_assets"] == []
+
+
+def test_the_new_schedules(probe):
+    sat, rk = load_config()["agent"]["saturday_live"], load_config()["rankings"]
+    assert sat["cron"] in probe["dags"]["cbb_saturday_live"]["schedule"] and rk["cron"] in probe["dags"]["cbb_rankings_weekly"]["schedule"]

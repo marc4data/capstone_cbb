@@ -3,11 +3,11 @@ from __future__ import annotations
 
 from datetime import date
 
-from cbb.render import leaders, movers, slate, standouts, upcoming
+from cbb.render import digest, leaders, movers, saturday, slate, standouts, upcoming
 from cbb.render.style import Image
 
 RENDERERS = {"slate": slate.render, "upcoming": upcoming.render, "leaders": leaders.render, "standouts": standouts.render,
-             "movers": movers.render}
+             "movers": movers.render, "digest": digest.render, "saturday_live": saturday.render}
 
 
 def render(series: str, rows: list[dict], extra: list[dict], cited: list[str], as_of: date, cfg: dict) -> list[Image]:
