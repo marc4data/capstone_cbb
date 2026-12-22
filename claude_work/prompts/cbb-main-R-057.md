@@ -29,7 +29,7 @@ publish time, or within 10 minutes of approval if that time has passed. Which po
    approved. Set `scheduled_for_utc` from it when a post is queued. Due = the later of `scheduled_for_utc` and
    `approved_at_utc`.
 
-3. **`cbb_publish` DAG**, every 10 minutes. It selects approved, unpublished posts that are due, oldest first, and calls
+3. **`cbb_publish` DAG**, every 10 minutes. How to call social_publisher (from `soc-main-R-011`): `uv run --directory <soc repo> publish-external <manifest.json>`, one JSON line out, exit 0 published or dry_run, 1 refused or failed, 3 outcome_unknown. Airflow here is Astro standalone on Marc's Mac (no Docker), so the task can reach soc's `.env` and journal; put the absolute path of `uv` and of the soc repo in config, because Airflow's PATH may not include `~/.local/bin`. soc's off switch (`X_PUBLISH_ENABLED`) defaults to off and answers `refused`: treat that as "waiting", not a failure. It selects approved, unpublished posts that are due, oldest first, and calls
    `publish-external` once per post (a subprocess in social_publisher's environment, path from config), with
    `source: "cbb"`, `source_post_id`, the text, the hash, the image paths and `dry_run` from config. It records the result on
    the row (`publish_status`, `platform_post_id`, `platform_url`, `published_at_utc`, `publish_error`) and an
