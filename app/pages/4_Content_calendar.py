@@ -7,9 +7,11 @@ from cbb.review import NotReviewable, review_post
 from lib import ROOT, connection, jsonish, names, query, season_of, start, today_utc
 
 start("Content calendar", "content_calendar", "Queued posts, newest first, with their graphics, footnotes and the evidence the agent logged. "
-      "Nothing is posted anywhere: approving only marks a post for the next step.")
+      "Approving pins the exact text; `cbb_publish` then hands an approved post to social_publisher at its time (or within 10 minutes "
+      "if that has passed). While `publish.live` is false in the config, that is a dry run and nothing reaches X.")
 n = names()
 posts = query("content_calendar", f"""select p.post_id, p.series, p.platform, p.post_text, p.post_len, p.scheduled_for_utc, p.review_status,
+        p.approved_at_utc, p.publish_status, p.platform_url, p.published_at_utc, p.publish_error,
         p.source_rows, p.images, a.run_time_utc as queued_at_utc, a.evidence, a.model, a.prompt_version, a.tokens_in, a.tokens_out
     from {n['ops']}.post_queue p
     left join {n['ops']}.agent_action_log a on a.outcome = 'queued' and a.decision:post_id::string = p.post_id
@@ -48,6 +50,19 @@ size = 5
 pages = max(1, -(-len(v) // size))
 page = st.number_input(f"Page (of {pages})", min_value=1, max_value=pages, value=1, step=1)
 
+def pacific(ts) -> str:
+    return pd.Timestamp(ts).tz_localize("UTC").tz_convert("America/Los_Angeles").strftime("%a %Y-%m-%d %-I:%M %p PT")
+
+
+def publish_line(p) -> str:
+    """R-057: where the post is on its way to X. Due is the later of the series' time and the approval."""
+    if p.review_status != "approved":
+        return f"Publishes at {pacific(p.scheduled_for_utc)} once approved (or within 10 minutes of approval if that has passed)."
+    due = pacific(max(p.scheduled_for_utc, p.approved_at_utc)) if pd.notna(p.approved_at_utc) else "?"
+    status = p.publish_status if isinstance(p.publish_status, str) else "not yet handed over"
+    return f"Publish: **{status}** · due {due}"
+
+
 for _, p in v.iloc[(page - 1) * size: page * size].iterrows():
     badge = {"ready_for_review": ":orange", "approved": ":green", "rejected": ":red"}.get(p.review_status, ":gray")
     with st.container(border=True):
@@ -56,6 +71,13 @@ for _, p in v.iloc[(page - 1) * size: page * size].iterrows():
         text_col, image_col = st.columns([2, 3])
         with text_col:
             st.write(p.post_text)
+            st.markdown(publish_line(p))
+            if isinstance(p.platform_url, str) and p.platform_url:
+                st.markdown(f"[On X]({p.platform_url}) · published {pacific(p.published_at_utc)}")
+            if isinstance(p.publish_error, str) and p.publish_error:
+                st.caption(f"Last answer from social_publisher: {p.publish_error}")
+            if p.review_status == "approved":
+                st.caption("The approved text is fixed: social_publisher refuses any other text, so there is no edit.")
             st.caption(f"{p.post_len} characters · {p.model or '—'} {p.prompt_version or ''} · tokens {p.tokens_in or 0} in, {p.tokens_out or 0} out")
         with image_col:
             images = jsonish(p.images) or []

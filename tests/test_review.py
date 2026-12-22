@@ -35,10 +35,11 @@ def queue():
     db = sqlite3.connect(":memory:")
     db.create_function("parse_json", 1, lambda s: s)
     db.execute("create table post_queue (post_id, run_id, series, platform, post_text, post_len, scheduled_for_utc, embargo_until_utc, "
-               "review_status, content_hash, source_rows, images)")
+               "review_status, content_hash, source_rows, images, approved_at_utc, approved_text_sha256, publish_status, platform_post_id, "
+               "platform_url, published_at_utc, publish_error, publish_manifest)")
     db.execute("create table agent_action_log (run_id, run_time_utc, series, evidence, decision, action, outcome, model, "
                "prompt_version, tokens_in, tokens_out)")
-    db.execute("insert into post_queue values ('p1', 'r', 'slate', 'x', 't', 1, '2026-12-14', '2026-12-14', 'ready_for_review', 'h', '[]', '[]')")
+    db.execute("insert into post_queue (post_id, run_id, series, platform, post_text, post_len, scheduled_for_utc, embargo_until_utc, review_status, content_hash, source_rows, images) values ('p1', 'r', 'slate', 'x', 't', 1, '2026-12-14', '2026-12-14', 'ready_for_review', 'h', '[]', '[]')")
     return db, Cursor(db)
 
 
@@ -56,7 +57,7 @@ def test_reject_needs_a_reason_and_changes_nothing_without_one(queue):
 
 def test_reject_and_approve_set_the_status_and_log_a_human_review(queue):
     db, cur = queue
-    db.execute("insert into post_queue values ('p2', 'r', 'leaders', 'x', 't', 1, '2026-12-14', '2026-12-14', 'ready_for_review', 'h2', '[]', '[]')")
+    db.execute("insert into post_queue (post_id, run_id, series, platform, post_text, post_len, scheduled_for_utc, embargo_until_utc, review_status, content_hash, source_rows, images) values ('p2', 'r', 'leaders', 'x', 't', 1, '2026-12-14', '2026-12-14', 'ready_for_review', 'h2', '[]', '[]')")
     review_post(cur, DB, OPS, "p1", "reject", "rebuild on Saturday's lines", source="app")
     review_post(cur, DB, OPS, "p2", "approve", source="app")
     assert (status(db, "p1"), status(db, "p2")) == ("rejected", "approved")

@@ -53,9 +53,14 @@ RANKINGS_LOADED = "cbb_rankings_loaded"
 HOURLY_DAGS = {"cbb_saturday_live"}      # R-054: one run-log row per hour, not per day
 
 
+FREQUENT_DAGS = {"cbb_publish"}          # R-057: every ten minutes; one run-log row per run's minute, so a rerun of the same run replaces its row
+
+
 def interval_key(dag_id: str, ds: str, run_after=None) -> str:
     """The run log's interval key for a run: the day for a daily DAG, the hour for an hourly one. record_run and the failure callback
     must agree on it, so a failed row is replaced by the later success of the same run (R-047)."""
+    if dag_id in FREQUENT_DAGS and run_after is not None:
+        return run_after.strftime("%Y-%m-%dT%H:%M:00Z")
     if dag_id in HOURLY_DAGS and run_after is not None:
         return run_after.strftime("%Y-%m-%dT%H:00:00Z")
     return f"{ds}T00:00:00Z"

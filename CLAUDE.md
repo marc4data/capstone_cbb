@@ -25,7 +25,7 @@ agent's history. DataExpert.io boot camp capstone; deadline 2027-01-04 11:59 PM 
 
 ```
 dags/                 Airflow DAGs (cbb_backfill, cbb_daily, cbb_live_scores, cbb_news_daily,
-                      cbb_weekly_agent, cbb_daily_agent, cbb_movers_agent, cbb_rankings_weekly, cbb_saturday_live,
+                      cbb_weekly_agent, cbb_daily_agent, cbb_movers_agent, cbb_rankings_weekly, cbb_saturday_live, cbb_publish,
                       cbb_iceberg_maintenance)
 include/cbb/          Python package imported by DAGs and scripts
   api/                CBBD client: retries, call logging, budget guard
@@ -184,6 +184,9 @@ progress line, what it is blocked on, what is already proven, and no handoff cel
 - **A scheduled run's `ds` is the run day** (Airflow 3 cron timetable): the 12:00 UTC run of 2026-12-15 has ds 2026-12-15
   (R-043; 4 AM Pacific in winter). `cbb_daily_agent` (digest, Friday slate) starts from that run's success, and its run date is the day it starts. `cbb_weekly_agent`
   starts only from `cbb_week_loaded`, which the Sunday run alone updates (R-052).
+- **`cbb_publish` is the only thing that posts, and `publish.live` is its switch** (R-057, `false` until Marc flips it). It hands
+  approved posts to `../social_publisher`; the capstone never holds an X token. Never set `publish.live: true` or run a live
+  `publish-external` from a session.
 - **Changing a cron can fire a run at once:** with `catchup=False` Airflow runs the latest slot that already passed. Pause
   the DAG first, and count the CBBD calls.
 

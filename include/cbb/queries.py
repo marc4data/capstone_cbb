@@ -29,6 +29,13 @@ def refresh_iceberg(database: str, namespace: str, table: str) -> str:
     return f"alter iceberg table {iceberg_fqn(database, namespace, table)} refresh"
 
 
+def publish_columns(db: str, ops: str) -> list[str]:
+    """R-057: the columns that approval and cbb_publish add to ops.post_queue, one idempotent alter each (also run once on the live table)."""
+    return [f"alter table {db}.{ops}.post_queue add column if not exists {col}" for col in (
+        "approved_at_utc timestamp_ntz", "approved_text_sha256 varchar", "publish_status varchar", "platform_post_id varchar",
+        "platform_url varchar", "published_at_utc timestamp_ntz", "publish_error varchar", "publish_manifest variant")]
+
+
 def setup_statements(database: str, ops_schema: str, raw_schema: str) -> list[str]:
     db, ops, raw = ident(database), ident(ops_schema), ident(raw_schema)
     return [
@@ -81,6 +88,9 @@ def setup_statements(database: str, ops_schema: str, raw_schema: str) -> list[st
             images            variant)""",
         # R-044: the post's graphics, [{path, sha256}], for a queue created before the column existed
         f"alter table {db}.{ops}.post_queue add column if not exists images variant",
+        # R-057: approval pins the exact text (SHA-256) and its time; the publish columns are what cbb_publish records after each
+        # hand-over to social_publisher. `create table if not exists` adds nothing to a live table, so each column is its own alter.
+        *publish_columns(db, ops),
         # R-054: one row per game per hourly snapshot on Saturdays, from the CBBD games endpoint (light data: no Iceberg, no dbt)
         f"""create table if not exists {db}.{ops}.saturday_games (
             snapshot_at_utc timestamp_ntz not null,
@@ -198,14 +208,43 @@ def queued_posts(db: str, ops: str) -> str:
             "where review_status = 'ready_for_review' and series = %s")
 
 
-def post_series(db: str, ops: str) -> str:
-    return f"select series, review_status from {ident(db)}.{ident(ops)}.post_queue where post_id = %s"
-
-
 def set_review_status(db: str, ops: str) -> str:
     """Only a post that is ready_for_review can be reviewed: a second review changes nothing (R-011)."""
     return (f"update {ident(db)}.{ident(ops)}.post_queue set review_status = %s "
             "where post_id = %s and review_status = 'ready_for_review'")
+
+
+def post_for_review(db: str, ops: str) -> str:
+    return f"select series, review_status, post_text from {ident(db)}.{ident(ops)}.post_queue where post_id = %s"
+
+
+def approve_post(db: str, ops: str) -> str:
+    """R-057: approving pins the text. The update matches the text that was read, so a change between reading and approving approves nothing."""
+    return (f"update {ident(db)}.{ident(ops)}.post_queue set review_status = 'approved', approved_at_utc = %s, approved_text_sha256 = %s "
+            "where post_id = %s and review_status = 'ready_for_review' and post_text = %s")
+
+
+def due_posts(db: str, ops: str) -> str:
+    """Approved, text pinned, due, and not yet handed over (or waiting or failed, which are tried again; a dry run again only once live).
+    Parameters: live (1 or 0), now (UTC). Oldest due first."""
+    due = "(case when scheduled_for_utc > approved_at_utc then scheduled_for_utc else approved_at_utc end)"
+    return (f"select post_id, series, post_text, approved_text_sha256, approved_at_utc, images from {ident(db)}.{ident(ops)}.post_queue "
+            "where review_status = 'approved' and approved_text_sha256 is not null and approved_at_utc is not null "
+            "and (publish_status is null or publish_status in ('waiting', 'failed') or (publish_status = 'dry_run' and %s = 1)) "
+            f"and {due} <= %s order by {due}, post_id")
+
+
+def set_publish_result(db: str, ops: str) -> str:
+    return (f"update {ident(db)}.{ident(ops)}.post_queue set publish_status = %s, platform_post_id = %s, platform_url = %s, "
+            "published_at_utc = %s, publish_error = %s, publish_manifest = parse_json(%s) where post_id = %s")
+
+
+def backfill_approvals(db: str, ops: str) -> str:
+    """One-off (R-057): posts approved before the columns existed get the hash of their current text and the review time from the action log."""
+    q, a = f"{ident(db)}.{ident(ops)}.post_queue", f"{ident(db)}.{ident(ops)}.agent_action_log"
+    return (f"update {q} p set approved_at_utc = l.t, approved_text_sha256 = sha2(p.post_text, 256) from "
+            f"(select decision:post_id::string as post_id, max(run_time_utc) as t from {a} where action = 'human_review' and outcome = 'approved' "
+            "group by 1) l where p.post_id = l.post_id and p.review_status = 'approved' and p.approved_text_sha256 is null")
 
 
 def insert_action(db: str, ops: str) -> str:

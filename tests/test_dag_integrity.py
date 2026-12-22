@@ -30,7 +30,7 @@ def probe(tmp_path_factory):
 
 def test_every_dag_imports_without_errors(probe):
     assert probe["import_errors"] == {}
-    assert {"cbb_daily", "cbb_weekly_agent", "cbb_daily_agent", "cbb_movers_agent", "cbb_rankings_weekly", "cbb_saturday_live"} <= set(probe["dags"])
+    assert {"cbb_daily", "cbb_weekly_agent", "cbb_daily_agent", "cbb_movers_agent", "cbb_rankings_weekly", "cbb_saturday_live", "cbb_publish"} <= set(probe["dags"])
 
 
 def test_every_dag_carries_the_reference_defaults(probe):
@@ -65,11 +65,12 @@ def test_the_assets_are_updated_only_where_the_prompt_says(probe):
     assert dags["cbb_daily"]["upstream"]["week_complete"] == ["record_run"]
     assert dags["cbb_rankings_weekly"]["task_outlets"] == {"rankings_loaded": [RANKINGS_LOADED]}
     assert dags["cbb_rankings_weekly"]["upstream"]["rankings_loaded"] == ["dbt_test", "wait_for_poll"]
-    for dag_id in ("cbb_saturday_live", "cbb_weekly_agent", "cbb_daily_agent", "cbb_movers_agent"):
+    for dag_id in ("cbb_saturday_live", "cbb_weekly_agent", "cbb_daily_agent", "cbb_movers_agent", "cbb_publish"):
         assert dags[dag_id]["outlets"] == [], dag_id
-    assert dags["cbb_saturday_live"]["schedule_assets"] == []
+    assert dags["cbb_saturday_live"]["schedule_assets"] == [] and dags["cbb_publish"]["schedule_assets"] == []   # R-057: it never starts a series
 
 
 def test_the_new_schedules(probe):
     sat, rk = load_config()["agent"]["saturday_live"], load_config()["rankings"]
+    assert load_config()["publish"]["cron"] in probe["dags"]["cbb_publish"]["schedule"]
     assert sat["cron"] in probe["dags"]["cbb_saturday_live"]["schedule"] and rk["cron"] in probe["dags"]["cbb_rankings_weekly"]["schedule"]

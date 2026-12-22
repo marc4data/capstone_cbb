@@ -100,14 +100,17 @@ agent:                                 # AG-01 to AG-08: the weekly agent
     max_mart_age_hours: 30             # the series' mart must have been rebuilt within this
   # R-052: each series is started by one trigger and covers one period. `trigger` is the asset (or schedule) that starts it,
   # `day` (where given) the Pacific weekday it runs on. The days that used to be UTC weekdays (series_days_utc) are gone.
+  # R-057: `publish` is when an approved post goes to X, Pacific: `at` on the day `days_after_period` after the period's date
+  # (game_week and friday periods are named by their date, date by the day covered, poll_week by its Monday); `asap` means as
+  # soon as it is approved. Marc may change these values; a post already queued keeps the time it was queued with.
   series:
-    upcoming:      {trigger: cbb_week_loaded, period: game_week}       # Sunday after the 4 AM load that holds Saturday's last final
-    standouts:     {trigger: cbb_week_loaded, period: game_week}
-    leaders:       {trigger: cbb_week_loaded, period: game_week}
-    slate:         {trigger: cbb_daily_loaded, day: friday, period: friday}   # Friday to Sunday ahead; Saturday's lines arrive about a day before tip-off (R-042)
-    digest:        {trigger: cbb_daily_loaded, period: date}                  # every day: yesterday, Pacific
-    movers:        {trigger: cbb_rankings_loaded, period: poll_week}          # Monday afternoon, after the new poll is loaded
-    saturday_live: {trigger: schedule, period: hour}                           # hourly on Saturdays, never an asset
+    upcoming:      {trigger: cbb_week_loaded, period: game_week, publish: {at: "09:00", days_after_period: 1}}   # Sunday 9 AM
+    standouts:     {trigger: cbb_week_loaded, period: game_week, publish: {at: "09:00", days_after_period: 1}}
+    leaders:       {trigger: cbb_week_loaded, period: game_week, publish: {at: "09:00", days_after_period: 1}}
+    slate:         {trigger: cbb_daily_loaded, day: friday, period: friday, publish: {at: "09:00", days_after_period: 0}}   # Friday to Sunday ahead; Saturday's lines arrive about a day before tip-off (R-042)
+    digest:        {trigger: cbb_daily_loaded, period: date, publish: {at: "08:00", days_after_period: 1}}                  # every day: yesterday, Pacific; posted at 8 AM today
+    movers:        {trigger: cbb_rankings_loaded, period: poll_week, publish: {at: "17:00", days_after_period: 0}}          # Monday afternoon, after the new poll is loaded
+    saturday_live: {trigger: schedule, period: hour, publish: {asap: true}}                                                  # hourly on Saturdays, never an asset
   week_complete_run_day: sunday        # R-052: the cbb_daily run of this UTC weekday (12:00 UTC) holds Saturday's last final and emits cbb_week_loaded
   saturday_live:                       # R-054: the light-data hourly post
     cron: "0 7-23 * * 6"               # Pacific (timezone below): 7 AM, the hour before the first tip, to 11 PM, the hour after the last expected final
@@ -122,6 +125,19 @@ rankings:                              # R-055: the Monday reload of the polls
   poke_interval_min: 30                # then look again every 30 minutes
   timeout_h: 5                         # until 6 PM; no new poll by then (a holiday week) ends the run quietly, without the asset
   caller: daily                        # the budget tier: a handful of calls, not live polling
+
+publish:                               # R-057: approved posts go to X through social_publisher (the capstone never holds an X token)
+  live: false                          # THE SWITCH. false: every hand-over is a dry run. Marc sets true after reading a dry run (README, "Publishing")
+  uv: /Users/marcalexander/.local/bin/uv                                       # absolute: Airflow's PATH may not include ~/.local/bin
+  soc_repo: /Users/marcalexander/automagical/bootcamp_ai_engr/social_publisher  # runs `uv run --directory <soc_repo> publish-external`
+  timeout_s: 120                       # one hand-over (an image upload and a post)
+  cron: "*/10 * * * *"                 # the DAG's schedule: a post goes out within 10 minutes of being due (Marc, 2026-12-22)
+  approved_by: marc
+  waiting_reasons:                     # a refusal containing one of these is "waiting": not an error, the next run tries again
+    - live posting is switched off
+    - daily cap reached
+    - minimum gap of
+    - another publish-external is running
 
 live:                                  # FR-10, FR-11 (decision D4: confirm at phase 4)
   high_threshold: 10

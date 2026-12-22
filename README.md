@@ -230,6 +230,31 @@ PYTHONPATH=include .venv-dev/bin/python -m cbb.agent.run --series leaders --max-
 The first queues a real post, the second is a dry run on the frozen fixtures that writes nothing, and the third shows a
 blocked gate (it tightens the quarantine limit below today's share, and logs `skipped_data_quality`).
 
+### Publishing to X (R-057)
+
+The capstone never holds an X token. `social_publisher` (soc, the sibling repo) posts to @marc4data and enforces the daily cap
+(8 a day), the 30-minute gap, the hash check and its own off switch; this project decides **when** and hands it each approved post.
+
+1. **Approve** a post in the reviewer app. Approval stores `approved_at_utc` and `approved_text_sha256` (SHA-256 of the exact
+   text) on the `ops.post_queue` row. The text of an approved post cannot change: soc refuses any other text.
+2. **Publish time** per series is `agent.series.<series>.publish` in `include/cbb/config.yaml`, Pacific: `digest` 8 AM the day after
+   its date (so, today), `upcoming`, `standouts`, `leaders` Sunday 9 AM, `slate` Friday 9 AM, `movers` Monday 5 PM, `saturday_live`
+   as soon as approved. It is stored as the post's `scheduled_for_utc` when the post is queued. **Due is the later of that time and
+   the approval**, so a post goes out at its time, or within ten minutes of approval if that has passed.
+3. **`cbb_publish`** runs every ten minutes (`publish.cron`). It sends each approved, due, unpublished post to
+   `uv run --directory <publish.soc_repo> publish-external` (one manifest on stdin, one JSON line back), oldest first, and records
+   `publish_status`, `platform_post_id`, `platform_url`, `published_at_utc`, `publish_error` and the manifest on the row, plus an
+   `agent_action_log` row (`published_to_x`, or `published_to_sandbox` for a dry run). `waiting` (soc's switch is off, the daily
+   cap, or the gap) is not an error: the post is tried again in ten minutes. `refused` for any other reason (a hash mismatch) waits
+   for Marc. `failed` is retried. `outcome_unknown` is never sent again and posts an alert. The DAG updates no asset.
+4. **The switch is `publish.live` in `include/cbb/config.yaml`.** It is `false`: every hand-over is a dry run and the row shows
+   `dry_run`. To go live Marc reads a dry run (the row's `publish_manifest` and the calendar page), then, in this order:
+   `uv run x-login` and `X_PUBLISH_ENABLED=1` in soc's `.env` (soc README, "Posts from other projects"), then sets
+   `publish.live: true` here. Both switches must be on: either one off gives `dry_run` or `waiting`, never a post.
+
+The reviewer app's Content calendar shows each post's publish status, its due time in Pacific and, once published, a link to it on X.
+`scripts/r057_migrate.py` added the columns to the live table once and pinned the posts approved before this round.
+
 ### What a post looks like (R-044)
 
 A post is a short text plus one graphic. The MCP server draws the graphic inside `queue_post` from mart rows

@@ -7,7 +7,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-from cbb import render, rules
+from cbb import publish, render, rules
 from cbb.mcp import data
 from cbb.mcp.validator import validate_post
 
@@ -128,11 +128,12 @@ class Tools:
         content_hash = hashlib.sha256(f"{series}|{platform}|{period}".encode()).hexdigest()
         sources = [{"id": f["id"], "game_id": rows[f["id"]].get("game_id"), "player_id": rows[f["id"]].get("athlete_id"),
                     "stat": f["stat"], "value": rows[f["id"]][f["stat"]]} for f in footnotes]
+        goes_out = publish.publish_at(series, self.cfg, period, when)       # R-057: the series' publish time, Pacific, stored as UTC
         post_id = str(uuid.uuid4())
         images = self.draw(series, list(dict.fromkeys(str(f["id"]) for f in footnotes)))
         files = self._paths(post_id, images)
         post = {"post_id": post_id, "images": files, "run_id": self.run_id, "series": series, "platform": platform, "post_text": text,
-                "post_len": len(text), "scheduled_for_utc": when, "embargo_until_utc": when, "review_status": "ready_for_review",
+                "post_len": len(text), "scheduled_for_utc": goes_out, "embargo_until_utc": goes_out, "review_status": "ready_for_review",
                 "content_hash": content_hash, "source_rows": sources}
         if not self.store.insert_post(post):
             return {"status": "duplicate", "post_id": None, "content_hash": content_hash,
