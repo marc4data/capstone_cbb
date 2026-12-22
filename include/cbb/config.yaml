@@ -127,7 +127,7 @@ rankings:                              # R-055: the Monday reload of the polls
   caller: daily                        # the budget tier: a handful of calls, not live polling
 
 publish:                               # R-057: approved posts go to X through social_publisher (the capstone never holds an X token)
-  live: false                          # THE SWITCH. false: every hand-over is a dry run. Marc sets true after reading a dry run (README, "Publishing")
+  live: true                           # THE SWITCH. false: every hand-over is a dry run. Marc sets true after reading a dry run (README, "Publishing")
   uv: /Users/marcalexander/.local/bin/uv                                       # absolute: Airflow's PATH may not include ~/.local/bin
   soc_repo: /Users/marcalexander/automagical/bootcamp_ai_engr/social_publisher  # runs `uv run --directory <soc_repo> publish-external`
   timeout_s: 120                       # one hand-over (an image upload and a post)
